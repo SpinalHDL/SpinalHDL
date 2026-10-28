@@ -51,7 +51,7 @@ class DfiMemoryAgent(ctrl: DfiControlInterface, wr: DfiWriteInterface, rd: DfiRe
   var rdByteAddress: Long = 0
   var rdVaildPhase: Int = 0
 
-  def this(bus: Dfi, clockDomain: ClockDomain) {
+  def this(bus: Dfi, clockDomain: ClockDomain) = {
     this(bus.control, bus.write, bus.read, clockDomain);
   }
 
