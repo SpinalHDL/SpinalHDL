@@ -9,6 +9,7 @@ trait SpinalModule extends SbtModule with CrossSbtModule { outer =>
   def scalatestVersion = "3.2.14"
   def scalacOptions = super.scalacOptions() ++ Seq("-unchecked", "-target:jvm-1.8")
   def javacOptions = super.javacOptions() ++ Seq("-source", "1.8", "-target", "1.8")
+  def mvnDeps = super.mvnDeps() ++ Seq(mvn"org.scala-lang.modules::scala-collection-compat:2.14.0")
 
   val MvnDeps = Seq(
     mvn"org.scala-lang:scala-library:${scalaVersion}",
