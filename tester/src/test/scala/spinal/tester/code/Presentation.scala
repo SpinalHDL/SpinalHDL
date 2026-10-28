@@ -74,7 +74,7 @@ object C3 {
     io.output := a_and_b | not_c
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyComponent)
     println("DONE")
@@ -116,7 +116,7 @@ object C4 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyTopLevel)
     println("DONE")
@@ -209,7 +209,7 @@ object C8 {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyColorSelector(4, 8))
     println("DONE")
@@ -257,7 +257,7 @@ object C9 {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyColorSummer(4, 8))
     println("DONE")
@@ -365,9 +365,9 @@ object C10_removed {
       this.data := that.data
     }
 
-    def <-<(that: Stream[T])
+    def <-<(that: Stream[T]): Unit
 
-    def </<(that: Stream[T])
+    def </<(that: Stream[T]): Unit
 
     def &(cond: Bool): Stream[T]
 
@@ -375,7 +375,7 @@ object C10_removed {
 
     def fire: Bool
 
-    def throwWhen(cond: Bool)
+    def throwWhen(cond: Bool): Unit
   }
 
 
@@ -467,7 +467,7 @@ object C13b {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new MyComponent)
   }
 
@@ -559,7 +559,7 @@ object C15 {
     val hit  = hits.reduce((a,b) => a || b)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(StreamRgbAdder(RGB(5, 6, 5), 4)) //Generate the VHDL for a 4 srcPort and a RGB config of 5,6,5 bits
   }
 
@@ -991,7 +991,7 @@ class AND_Gate extends Component {
 
 object AND_Gate {
   // Let's go
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new AND_Gate)
   }
 }
@@ -1022,7 +1022,7 @@ class CustomClockExample extends Component {
 
 
 object CustomClockExample{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new CustomClockExample)
   }
 }
@@ -1044,7 +1044,7 @@ class ExternalClockExample extends Component {
 
 
 object ExternalClockExample{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new ExternalClockExample)
   }
 }
@@ -1082,7 +1082,7 @@ object RgbToGray{
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new RgbToGray)
   }
 }
@@ -1526,7 +1526,7 @@ object c9482 {
     out(result)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 
@@ -1659,7 +1659,7 @@ object P636{
     master(sink)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -1706,7 +1706,7 @@ object P6364{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -2016,7 +2016,7 @@ object PlayAdder2{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Adder(8))
     SpinalVerilog(new Adder(8))
     SpinalVhdl(new Yolo(8))

@@ -68,7 +68,7 @@ class SpinalSimStreamWidthAdapterTester extends SpinalSimFunSuite {
 
       SimTimeout(1000000 * 8)
       dut.clockDomain.forkStimulus(2)
-      def check(){
+      def check(): Unit = {
         if(inQueue.nonEmpty && lowQueue.nonEmpty && highQueue.nonEmpty){
           val low = lowQueue.dequeue()
           val high = highQueue.dequeue()
@@ -157,7 +157,7 @@ class SpinalSimStreamWidthAdapterTester extends SpinalSimFunSuite {
 
       SimTimeout(1000000 * 8)
       dut.clockDomain.forkStimulus(2)
-      def check(){
+      def check(): Unit = {
         if(inQueue.nonEmpty && lowQueue.nonEmpty && highQueue.nonEmpty){
           val low = lowQueue.dequeue()
           val high = highQueue.dequeue()
@@ -249,7 +249,7 @@ class SpinalSimStreamWidthAdapterTester extends SpinalSimFunSuite {
 
       SimTimeout(1000000 * 8)
       dut.clockDomain.forkStimulus(2)
-      def check(){
+      def check(): Unit = {
         if(inQueue.nonEmpty && lowQueue.nonEmpty && highQueue.nonEmpty){
           val low = lowQueue.dequeue()
           val high = highQueue.dequeue()
@@ -301,7 +301,7 @@ class SpinalSimStreamWidthAdapterTester extends SpinalSimFunSuite {
 
       SimTimeout(1000000 * 8)
       dut.clockDomain.forkStimulus(2)
-      def check(){
+      def check(): Unit = {
         if(inQueue.nonEmpty && lowQueue.nonEmpty && midQueue.nonEmpty && highQueue.nonEmpty){
           val low = lowQueue.dequeue()
           val mid = midQueue.dequeue()
@@ -439,7 +439,7 @@ class SpinalSimStreamWidthAdapterTester extends SpinalSimFunSuite {
 
       SimTimeout(1000000 * 8)
       dut.clockDomain.forkStimulus(2)
-      def check(){
+      def check(): Unit = {
         if(inQueue.nonEmpty && lowQueue.nonEmpty && highQueue.nonEmpty){
           val low = lowQueue.dequeue()
           val high = highQueue.dequeue()

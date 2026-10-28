@@ -17,7 +17,7 @@ case class PriorityMuxFixture(width: Int, msbFirst: Boolean) extends Component{
 }
 
 class PriorityMuxChecker extends SpinalFormalFunSuite {
-  def testMain(width: Int, msbFirst: Boolean, backend: FormalBackend) {
+  def testMain(width: Int, msbFirst: Boolean, backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(3)

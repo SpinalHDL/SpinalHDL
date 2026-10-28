@@ -6,7 +6,7 @@ import spinal.lib._
 import spinal.lib.formal._
 
 class FormalHistoryModifyableTester extends SpinalFormalFunSuite {
-  def testMain(backend: FormalBackend) {
+  def testMain(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(10)

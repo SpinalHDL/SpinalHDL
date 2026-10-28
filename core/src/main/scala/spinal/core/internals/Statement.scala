@@ -282,7 +282,7 @@ trait LeafStatement extends Statement{}
 
 
 trait TreeStatement extends Statement{
-  def foreachStatements(func: Statement => Unit)
+  def foreachStatements(func: Statement => Unit): Unit
 
   def walkStatements(func : Statement => Unit): Unit ={
     foreachStatements{
@@ -488,7 +488,7 @@ class SwitchStatement(var value: Expression) extends TreeStatement{
         }
       }
       if(targetWidth == 0){
-        def swap(scope : ScopeStatement) {
+  def swap(scope : ScopeStatement): Unit = {
           scope.foreachStatements(_.parentScope = this.parentScope)
           if (this.lastScopeStatement != null)
             this.lastScopeStatement.nextScopeStatement = scope.head

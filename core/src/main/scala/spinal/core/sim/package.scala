@@ -192,14 +192,14 @@ package object sim {
     manager.setBigInt(signal, value)
   }
 
-  def addInputsAssignmentWatch(mod: Module) {
+    def addInputsAssignmentWatch(mod: Module): Unit = {
     import spinal.core.tools.ModuleAnalyzer
 
     val analyzer = new ModuleAnalyzer(mod)
     addWatchedSignals(analyzer.getInputs.toSeq)
   }
 
-  def checkInputsAssignmentAfterReset(cd: ClockDomain, stopOnFail: Boolean = false) {
+  def checkInputsAssignmentAfterReset(cd: ClockDomain, stopOnFail: Boolean = false): Unit = {
     cd.onSamplingWhile{
       val ret = checkWatchedSignalAssigned()
       if(!ret.isEmpty){
@@ -210,7 +210,7 @@ package object sim {
     }
   }
 
-  def addWatchedSignals(signals : Seq[BaseType]){
+  def addWatchedSignals(signals : Seq[BaseType]): Unit = {
     val manager = SimManagerContext.current.manager
     val simSignals = signals.map{ btToSignal(manager, _) }
     manager.addWatchedSignals(simSignals.toSeq)
@@ -360,7 +360,7 @@ package object sim {
   trait SimEquiv {
     type SimEquivT
 
-    def #=(v: SimEquivT)
+    def #=(v: SimEquivT): Unit
     def getSim(): SimEquivT
   }
 

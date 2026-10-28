@@ -341,7 +341,7 @@ case class VgaCtrl(rgbConfig: RgbConfig, timingsWidth: Int = 12) extends Compone
 
 
 object VgaCtrl {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new VgaCtrl(RgbConfig(8, 8, 8)))
   }
 }
@@ -368,7 +368,7 @@ class BlinkingVgaCtrl(rgbConfig: RgbConfig) extends Component{
 }
 
 object BlinkingVgaCtrl {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new BlinkingVgaCtrl(RgbConfig(8, 8, 8))).toplevel
   }
 }

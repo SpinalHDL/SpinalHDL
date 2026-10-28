@@ -14,7 +14,7 @@ object Apb3I2cCtrl{
   )
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(
       new Apb3I2cCtrl(
         I2cSlaveMemoryMappedGenerics(

@@ -61,7 +61,7 @@ class MultithreadedTester(threadCount : Int = 0, workspace : File = new File("lo
   val jobs = ArrayBuffer[AsyncJob]()
 
 
-  def test(testName: String, toStdout : Boolean = false)(testFun: => Unit) {
+  def test(testName: String, toStdout : Boolean = false)(testFun: => Unit): Unit = {
     jobs += new AsyncJob(toStdout, new File(workspace, testName))(testFun)
   }
 

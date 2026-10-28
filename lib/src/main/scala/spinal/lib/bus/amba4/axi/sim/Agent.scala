@@ -149,7 +149,7 @@ abstract class Axi4WriteOnlyMasterAgent(aw : Stream[Axi4Aw], w : Stream[Axi4W], 
     rspCounter+=1
   }
 
-  def reset(){
+  def reset(): Unit = {
     wQueue.clear()
     bQueue.map(q => q.clear())
     awQueue.clear()
@@ -276,7 +276,7 @@ abstract class Axi4ReadOnlyMasterAgent(ar : Stream[Axi4Ar], r : Stream[Axi4R], c
     rQueue(id).dequeue()()
   }
   
-  def reset(){
+  def reset(): Unit = {
     rQueue.map(q => q.clear())
     arQueue.clear()
     arDriver.reset()
@@ -564,7 +564,7 @@ abstract class Axi4WriteOnlyMonitor(aw : Stream[Axi4Aw], w : Stream[Axi4W], b : 
     update()
   }
 
-  def reset(){
+  def reset(): Unit = {
     wProcess.clear()
     wQueue.clear()
     bQueue.clear()
@@ -660,7 +660,7 @@ abstract class Axi4ReadOnlyMonitor(ar : Stream[Axi4Ar], r : Stream[Axi4R], clock
     rLastCounter += (if(r.config.useLast)r.last.toBoolean.toInt else 1)
   }
 
-  def reset(){
+  def reset(): Unit = {
     rQueue.foreach(_.clear())
   }
 }

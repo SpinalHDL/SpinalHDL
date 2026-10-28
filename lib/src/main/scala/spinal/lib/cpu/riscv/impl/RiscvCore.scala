@@ -1119,7 +1119,7 @@ class RiscvCore(implicit val c : RiscvCoreConfig) extends Component{
 }
 
 object RiscvCore{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl{
       implicit val p = RiscvCoreConfig(
         pcWidth = 32,

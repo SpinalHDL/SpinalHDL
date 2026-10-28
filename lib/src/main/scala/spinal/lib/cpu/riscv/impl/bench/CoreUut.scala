@@ -200,7 +200,7 @@ object CoreUut{
     io.cpuRspLog.payload := core.writeBack.dataRspFormated.pull
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     def factory = {
         val iCacheConfig = InstructionCacheConfig(
           cacheSize = 4096*2,

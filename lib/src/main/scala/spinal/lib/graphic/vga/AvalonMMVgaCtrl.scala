@@ -57,7 +57,7 @@ class AvalonMMVgaCtrl(cDma : NeutralStreamDma.Config,cColor : RgbConfig) extends
 
 
 object AvalonMMVgaCtrl{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     def gen = {
       val vgaClk = ClockDomain.external("vga")
       val dmaConfig = NeutralStreamDma.Config(
@@ -99,7 +99,7 @@ object AvalonMMVgaCtrl{
 
 
 object AvalonVgaCtrlCCTest{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl({
       val pushClock = ClockDomain.external("pushClock")
       val popClock = ClockDomain.external("popClock")

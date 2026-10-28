@@ -189,7 +189,7 @@ class SimpleJtagTap extends Component {
 // define SimpleJtagTap object
 //
 object SimpleJtagTap {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new SimpleJtagTap())
   }
 }

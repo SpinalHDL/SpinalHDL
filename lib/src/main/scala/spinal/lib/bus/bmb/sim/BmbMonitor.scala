@@ -11,8 +11,8 @@ import scala.util.Random
 
 
 abstract class BmbMonitor(bus : Bmb, clockDomain : ClockDomain) {
-  def getByte(address : Long, value : Byte)
-  def setByte(address : Long, value : Byte)
+  def getByte(address : Long, value : Byte): Unit
+  def setByte(address : Long, value : Byte): Unit
 
   var cmdBeat = 0
 

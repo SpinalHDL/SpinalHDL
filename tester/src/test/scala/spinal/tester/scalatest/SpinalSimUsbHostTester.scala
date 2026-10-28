@@ -277,7 +277,7 @@ class SpinalSimUsbHostTester extends SpinalAnyFunSuite{
             listRefilled()
           }
         }
-        def deviceDelayed(body : => Unit){
+        def deviceDelayed(body : => Unit): Unit = {
           delayed(4*83333*(if(ed0.S) 8 else 1)) {body} //TODO improve
         }
 
@@ -384,7 +384,7 @@ class SpinalSimUsbHostTester extends SpinalAnyFunSuite{
 
               if (stimWaitCompletion) completionMutex.lock()
 
-              def tdCompletion() {
+              def tdCompletion(): Unit = {
                 if (p0Used != 0) malloc.free(p0 + p0Offset)
                 if (p1Used != 0) malloc.free(p1)
                 malloc.free(td.address)
@@ -559,7 +559,7 @@ class SpinalSimUsbHostTester extends SpinalAnyFunSuite{
 
               if (stimWaitCompletion) completionMutex.lock()
 
-              def tdCompletion() {
+              def tdCompletion(): Unit = {
                 td0.load(m)
                 if (td0.CC != UsbOhci.CC.noError) {
                   assert(ed0.H)
@@ -871,7 +871,7 @@ class SpinalSimUsbHostTester extends SpinalAnyFunSuite{
 
 
 object UsbHostSynthesisTest {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val rawrrr = new Rtl {
       override def getName(): String = "UsbOhci"
       override def getRtlPath(): String = "UsbOhci.v"

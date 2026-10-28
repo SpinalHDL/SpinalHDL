@@ -300,7 +300,7 @@ class UartCtrlUsageExample extends Component{
 
 
 object UartCtrlUsageExample{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig(
       mode = VHDL,
       defaultClockDomainFrequency=FixedFrequency(50 MHz)

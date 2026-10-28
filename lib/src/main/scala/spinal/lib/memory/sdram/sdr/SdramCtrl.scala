@@ -448,7 +448,7 @@ case class SdramCtrl[T <: Data](l : SdramLayout, t : SdramTimings, CAS : Int, co
 
 
 object SdramCtrlMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val device = IS42x320D
     SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)).generateVhdl(SdramCtrl(device.layout,device.timingGrade7,3,UInt(8 bits)))
   }

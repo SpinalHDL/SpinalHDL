@@ -108,7 +108,7 @@ class FlowDriver[T <: Data](flow: Flow[T], clockDomain: ClockDomain, var driver:
   }
   clockDomain.onSamplings(fsm)
 
-  def reset() {
+  def reset(): Unit = {
     state = 0
     flow.valid #= false
   }

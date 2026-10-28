@@ -85,7 +85,7 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
     }
   }
 
-  def testAll(){
+  def testAll(): Unit = {
     val emits = nodes.map(_.bus.p.node.m.emits).reduce(_ mincover _)
     if (emits.get.some) doSimDirected("get")(_.coverGet(2))
     if (emits.putFull.some) doSimDirected("putf")(_.coverPutFullData(2))

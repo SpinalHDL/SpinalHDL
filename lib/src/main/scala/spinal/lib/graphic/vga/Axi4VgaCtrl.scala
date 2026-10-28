@@ -81,7 +81,7 @@ case class Axi4VgaCtrl(g : Axi4VgaCtrlGenerics) extends Component{
 
 
 object Axi4VgaCtrlMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 
     SpinalVhdl({
       Axi4VgaCtrl(Axi4VgaCtrlGenerics(

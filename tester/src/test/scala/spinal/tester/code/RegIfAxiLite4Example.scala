@@ -47,7 +47,7 @@ class Axi4liteRegIfExample extends Component {
 }
 
 object simRegIfAxiLite4Example {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SimConfig.withWave.doSim(new Axi4liteRegIfExample){dut =>
       //Fork a process to generate the reset and the clock on the dut
       dut.clockDomain.forkStimulus(period = 10)

@@ -51,7 +51,7 @@ class StreamMonitor[T <: Data](stream : Stream[T], clockDomain: ClockDomain){
     }
   }
 
-  def reset() {
+  def reset(): Unit = {
     keepValueEnable = false
     keepValue = false
   }
@@ -210,7 +210,7 @@ class StreamDriver[T <: Data](stream : Stream[T], clockDomain: ClockDomain, var 
   }
   clockDomain.onSamplings (fsm)
 
-  def reset() {
+  def reset(): Unit = {
     state = 0
     stream.valid #= false
   }

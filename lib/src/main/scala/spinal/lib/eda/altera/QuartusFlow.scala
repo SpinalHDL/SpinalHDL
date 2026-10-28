@@ -106,7 +106,7 @@ object QuartusFlow {
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val report = QuartusFlow(
       quartusPath="/eda/intelFPGA_lite/17.0/quartus/bin/",
       workspacePath="/home/spinalvm/tmp",
@@ -121,7 +121,7 @@ object QuartusFlow {
 
 
 object QuartusTest {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 
 
   }

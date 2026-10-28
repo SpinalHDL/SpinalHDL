@@ -66,7 +66,7 @@ case class LambdaComponent(bitsWidth: Int) extends Component {
 }
 
 object BlackBoxTry {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(LambdaComponent(8))
   }
 }

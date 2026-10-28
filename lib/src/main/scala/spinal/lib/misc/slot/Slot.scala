@@ -22,7 +22,7 @@ class SlotPool[T <: Slot](slotsCount: Int, stableAllocate : Boolean)(gen: => T) 
       }
     }
     val id = OHToUInt(oh)
-    def apply(body : T => Unit ){
+    def apply(body : T => Unit ): Unit = {
       slots.onMask(oh){s => s.valid := True; body(s)}
       if(stableAllocate) lock.valid := False
     }
