@@ -72,7 +72,7 @@ object PinsecConfig{
 class Pinsec(config: PinsecConfig) extends Component{
 
   //Legacy constructor
-  def this(axiFrequency: HertzNumber) {
+  def this(axiFrequency: HertzNumber) = {
     this(PinsecConfig.default.copy(axiFrequency = axiFrequency))
   }
 

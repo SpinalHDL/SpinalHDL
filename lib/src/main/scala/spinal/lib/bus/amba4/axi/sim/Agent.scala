@@ -13,10 +13,10 @@ import scala.collection.mutable
 
 
 abstract class Axi4WriteOnlyMasterAgent(aw : Stream[Axi4Aw], w : Stream[Axi4W], b : Stream[Axi4B], clockDomain: ClockDomain){
-  def this(bus: Axi4WriteOnly, clockDomain: ClockDomain) {
+  def this(bus: Axi4WriteOnly, clockDomain: ClockDomain) = {
     this(bus.aw, bus.w, bus.b, clockDomain);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain) {
+  def this(bus: Axi4, clockDomain: ClockDomain) = {
     this(bus.aw, bus.w, bus.b, clockDomain);
   }
 
@@ -159,10 +159,10 @@ abstract class Axi4WriteOnlyMasterAgent(aw : Stream[Axi4Aw], w : Stream[Axi4W], 
 }
 
 abstract class Axi4ReadOnlyMasterAgent(ar : Stream[Axi4Ar], r : Stream[Axi4R], clockDomain: ClockDomain){
-  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain) {
+  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain) = {
     this(bus.ar, bus.r, clockDomain);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain) {
+  def this(bus: Axi4, clockDomain: ClockDomain) = {
     this(bus.ar, bus.r, clockDomain);
   }
   
@@ -284,10 +284,10 @@ abstract class Axi4ReadOnlyMasterAgent(ar : Stream[Axi4Ar], r : Stream[Axi4R], c
 }
 
 class Axi4WriteOnlySlaveAgent(aw : Stream[Axi4Aw], w : Stream[Axi4W], b : Stream[Axi4B], clockDomain: ClockDomain) {
-  def this(bus: Axi4WriteOnly, clockDomain: ClockDomain) {
+  def this(bus: Axi4WriteOnly, clockDomain: ClockDomain) = {
     this(bus.aw, bus.w, bus.b, clockDomain);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain) {
+  def this(bus: Axi4, clockDomain: ClockDomain) = {
     this(bus.aw, bus.w, bus.b, clockDomain);
   }
 
@@ -356,16 +356,16 @@ class Axi4WriteOnlySlaveAgent(aw : Stream[Axi4Aw], w : Stream[Axi4W], b : Stream
 
 
 class Axi4ReadOnlySlaveAgent(ar : Stream[Axi4Ar], r : Stream[Axi4R], clockDomain: ClockDomain, withReadInterleaveInBurst : Boolean = true, withArReordering : Boolean = true) {
-  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain) {
+  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain) = {
     this(bus.ar, bus.r, clockDomain);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain) {
+  def this(bus: Axi4, clockDomain: ClockDomain) = {
     this(bus.ar, bus.r, clockDomain);
   }
-  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain, withReadInterleaveInBurst : Boolean, withArReordering : Boolean) {
+  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain, withReadInterleaveInBurst : Boolean, withArReordering : Boolean) = {
     this(bus.ar, bus.r, clockDomain, withReadInterleaveInBurst, withArReordering);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain, withReadInterleaveInBurst : Boolean, withArReordering : Boolean) {
+  def this(bus: Axi4, clockDomain: ClockDomain, withReadInterleaveInBurst : Boolean, withArReordering : Boolean) = {
     this(bus.ar, bus.r, clockDomain, withReadInterleaveInBurst, withArReordering);
   }
 
@@ -463,10 +463,10 @@ class Axi4ReadOnlySlaveAgent(ar : Stream[Axi4Ar], r : Stream[Axi4R], clockDomain
 }
 
 abstract class Axi4WriteOnlyMonitor(aw : Stream[Axi4Aw], w : Stream[Axi4W], b : Stream[Axi4B], clockDomain: ClockDomain) {
-  def this(bus: Axi4WriteOnly, clockDomain: ClockDomain) {
+  def this(bus: Axi4WriteOnly, clockDomain: ClockDomain) = {
     this(bus.aw, bus.w, bus.b, clockDomain);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain) {
+  def this(bus: Axi4, clockDomain: ClockDomain) = {
     this(bus.aw, bus.w, bus.b, clockDomain);
   }
 
@@ -575,10 +575,10 @@ abstract class Axi4WriteOnlyMonitor(aw : Stream[Axi4Aw], w : Stream[Axi4W], b : 
 
 
 abstract class Axi4ReadOnlyMonitor(ar : Stream[Axi4Ar], r : Stream[Axi4R], clockDomain: ClockDomain, withReadInterleaveInBurst : Boolean = true){
-  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain){
+  def this(bus: Axi4ReadOnly, clockDomain: ClockDomain) = {
     this(bus.ar, bus.r, clockDomain);
   }
-  def this(bus: Axi4, clockDomain: ClockDomain){
+  def this(bus: Axi4, clockDomain: ClockDomain) = {
     this(bus.ar, bus.r, clockDomain);
   }
 

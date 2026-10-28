@@ -24,7 +24,7 @@ object Checker{
 }
 
 class Checker(p : BusParameter, mappings : Seq[Endpoint], checkMapping : Boolean = true)(implicit idCallback : IdCallback) extends MonitorSubscriber {
-  def this(m : Monitor, mappings : Seq[Endpoint])(implicit ordering : IdCallback) {
+  def this(m : Monitor, mappings : Seq[Endpoint])(implicit ordering : IdCallback) = {
     this(m.bus.p, mappings)
     m.add(this)
   }
