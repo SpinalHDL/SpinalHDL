@@ -108,7 +108,7 @@ object SymplifyBit {
           primes += p
     }
 
-    def optimise() {
+    def optimise(): Unit = {
       val duplicateds = primes.filter(prime => verifyTrueFalse(primes.filterNot(_ == prime), trueTerms, falseTerms))
       if(duplicateds.nonEmpty) {
         primes -= duplicateds.maxBy(_.care.bitCount)
@@ -184,7 +184,7 @@ object SymplifyBit {
     }
 
 
-    def optimise() {
+    def optimise(): Unit = {
       val duplicateds = primes.filter(prime => checkTrue(primes.filterNot(_ == prime), trueTerms))
       if(duplicateds.nonEmpty) {
         primes -= duplicateds.maxBy(_.care.bitCount)
@@ -218,7 +218,7 @@ object SymplifyBit {
     seq
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     {
       //      val default = Masked(0, 0xF)
       //      val primeImplicants = List(4, 8, 10, 11, 12, 15).map(v => Masked(v, 0xF))

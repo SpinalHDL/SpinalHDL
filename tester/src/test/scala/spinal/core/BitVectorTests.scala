@@ -59,7 +59,7 @@ class SubdivideInTest extends SpinalFormalFunSuite {
     }
   }
 
-  def testMain(backend: FormalBackend) {
+  def testMain(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(5)

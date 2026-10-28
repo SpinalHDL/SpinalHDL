@@ -97,7 +97,7 @@ object MemTestaa {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     var comp: ComponentA = null
 

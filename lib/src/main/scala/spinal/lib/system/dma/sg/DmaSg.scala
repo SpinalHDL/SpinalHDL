@@ -1270,7 +1270,7 @@ object DmaSg{
           beatCounter := (beatCounter + 1).resized
 
           def beatHit(offset : Int) = offset/beatBytes === beatCounter
-          def mapChannel[T <: Data](f : ChannelLogic => T, gen : Channel => Boolean, byte : Int, bit : Int){
+          def mapChannel[T <: Data](f : ChannelLogic => T, gen : Channel => Boolean, byte : Int, bit : Int): Unit = {
             val bitOffset = (byte % beatBytes)*8 + bit
             when(beatHit(byte)){
               for((channel, e) <- (channels, oh).zipped) if(gen(channel.cp) && channel.cp.linkedListFromMemory) when(e){
@@ -1280,7 +1280,7 @@ object DmaSg{
             }
           }
 
-          def map[T <: Data](that : T, byte : Int, bit : Int){
+          def map[T <: Data](that : T, byte : Int, bit : Int): Unit = {
             val bitOffset = byte % beatBytes + bit
             when(beatHit(byte)){
               that.assignFromBits(io.sgRead.rsp.data(bitOffset, widthOf(that) bits))
@@ -2504,7 +2504,7 @@ abstract class DmaSgTester(p : DmaSg.Parameter,
     }
   }
 
-  def waitCompletion() {
+  def waitCompletion(): Unit = {
     channelAgent.foreach(e => e.join())
     clockDomain.waitSampling(1000)
   }

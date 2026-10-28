@@ -291,7 +291,7 @@ class DmaSgReadOnly(val p : DmaSgReadOnlyParam,
         }
       }
 
-      def map[T <: Data](target: T, byte: Int, bit: Int) {
+      def map[T <: Data](target: T, byte: Int, bit: Int): Unit = {
         val targetWidth = widthOf(target)
         var targetPtr = 0
         var sourcePtr = byte * 8 + bit

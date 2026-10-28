@@ -21,8 +21,8 @@ object ResetSensitivity{
 abstract class ClockDomainResetGeneratorIf extends Area{
   def inputClockDomain = Handle[ClockDomain]
   def outputClockDomain = Handle[ClockDomain]
-  def asyncReset(reset : Handle[Bool], sensitivity : ResetSensitivity)
-  def relaxedReset(reset : Handle[Bool], sensitivity : ResetSensitivity)
+  def asyncReset(reset : Handle[Bool], sensitivity : ResetSensitivity): Unit
+  def relaxedReset(reset : Handle[Bool], sensitivity : ResetSensitivity): Unit
 }
 
 case class ClockDomainResetGeneratorV2() extends ClockDomainResetGeneratorIf {

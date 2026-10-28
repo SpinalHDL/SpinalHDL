@@ -217,7 +217,7 @@ object play {
 
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     class A  extends Nameable
     class B extends A
     def miaou[T2 <: A](a : Handle[T2]) = {
@@ -293,7 +293,7 @@ object Yolo {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val c2 = new C2
     val c1 = new C1(2)
 
@@ -319,7 +319,7 @@ object Yolo2 {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     implicit val str2 = "asd"
     f1("a ")
 
@@ -866,7 +866,7 @@ object PlayRecursive {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Mul(128))
     val source = scala.io.Source.fromFile("Mul.vhd")
     val lines = try source.mkString finally source.close()
@@ -1253,7 +1253,7 @@ object PlayRamInfer {
 }
 
 object PlaySynth{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val v = new Rtl {
       override def getName(): String = "ReedSolomonEncoderVerilog"
       override def getRtlPath(): String = "ReedSolomonEncoder.v"
@@ -2116,7 +2116,7 @@ object PerfPlay {
 //}
 
 object vhd_dirext_play {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import scala.sys.process._
     import java.io._
 
@@ -2145,7 +2145,7 @@ object vhd_dirext_play {
 
 
 object vhd_stdio_play2 {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import scala.sys.process._
     import java.io.File
     // ("ghdl" #> new File("test.txt") !)
@@ -2230,7 +2230,7 @@ object vhd_stdio_play2 {
 
 
 object vhd_stdio_play3 {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import scala.sys.process._
     import java.io.File
     // ("ghdl" #> new File("test.txt") !)
@@ -2404,7 +2404,7 @@ object PlayMaskedLiteral {
     //    }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2468,7 +2468,7 @@ object PlayCombLoop2 {
 //    output := tmp
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -2493,7 +2493,7 @@ object PlayCombLoop23 {
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -2545,7 +2545,7 @@ object PlayLiteral {
     //  output2(1,0) := U"00"
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2590,7 +2590,7 @@ object PlaySwitch2 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2620,7 +2620,7 @@ object PlayRecAssign {
     outputVec(sel)(8 downto 4)(2) := False
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2636,7 +2636,7 @@ object PlayMaskAssign {
     output(1 downto 0) := input(3 downto 2)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2655,7 +2655,7 @@ object PlayClockDomain {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2671,7 +2671,7 @@ object PlayExtract {
     output(3 downto 1) := 0
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2729,7 +2729,7 @@ object PlayFsm3 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2754,7 +2754,7 @@ object PlayCase {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2766,7 +2766,7 @@ object PlayMux2 {
     val output = out(Mux(in(Bool().setName("sel")),in(SInt(2 bit)),S(0)))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2790,7 +2790,7 @@ object PlayAttributes {
     suby := sub.output2
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2804,7 +2804,7 @@ object PlaySimplify {
     o1 := 0
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2830,7 +2830,7 @@ object PlayError8{
     io.toto := sub.io.toto2
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2849,7 +2849,7 @@ object PlaySel {
     )
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2883,7 +2883,7 @@ object PlayAxiLite4 {
     io.input >> io.output
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(XilinxPatch(new TopLevel))
   }
 }
@@ -2903,7 +2903,7 @@ object PlayRam {
     mem.initBigInt((0 until 8).map(i => BigInt((i*0x40302010l)&0xFFFFFFFFl)))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new TopLevel)
     SpinalVhdl(new TopLevel)
     println("Done")
@@ -2933,7 +2933,7 @@ object PlayArea {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl({
       val c = new TopLevel
       println(c)
@@ -2952,7 +2952,7 @@ object PlayMux4 {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2971,7 +2971,7 @@ object PlayFunyMux {
     out(result)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }
@@ -2986,7 +2986,7 @@ object PlayBitWidth {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     println("Done")
   }

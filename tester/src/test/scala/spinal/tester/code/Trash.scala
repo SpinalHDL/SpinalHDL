@@ -91,7 +91,7 @@ object toto {
 
 
   //object Main {
-    def main(args: Array[String]) {
+    def main(args: Array[String]): Unit = {
       SpinalVhdl(new CarryAdder(4))
     }
  // }
@@ -233,7 +233,7 @@ object TrashTopLevel {
 
 
   //object Main {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel())
   }
   // }

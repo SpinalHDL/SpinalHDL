@@ -420,7 +420,7 @@ class SpinalReport[T <: Component]() {
 
 
     /** Merge a list of path into one file */
-    def mergeFile(listPath: mutable.LinkedHashSet[String], fileName: String) {
+  def mergeFile(listPath: mutable.LinkedHashSet[String], fileName: String): Unit = {
       val str = new StringBuilder() //We use a temporary string to build the result, allowing overriding on input file as output
 
       listPath.foreach{ path =>

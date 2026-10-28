@@ -123,7 +123,7 @@ object Bench {
 
 
   //Demo
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val fifo128 = new Rtl {
       override def getName(): String = "Fifo 128"
       override def getRtlPath(): String = "fifo128.v"

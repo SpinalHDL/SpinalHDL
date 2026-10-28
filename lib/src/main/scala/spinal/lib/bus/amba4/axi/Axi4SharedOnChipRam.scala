@@ -16,7 +16,7 @@ object Axi4SharedOnChipRam{
     useQos = false
   )
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Axi4SharedOnChipRam(32,1024,4).setDefinitionName("TopLevel"))
   }
 }

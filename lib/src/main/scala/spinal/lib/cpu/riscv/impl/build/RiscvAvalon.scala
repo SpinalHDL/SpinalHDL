@@ -92,7 +92,7 @@ class RiscvAvalon(coreConfig : RiscvCoreConfig,iCacheConfig : InstructionCacheCo
 
 object RiscvAvalon{
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val debug = true
     val interruptCount = 4
 

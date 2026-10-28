@@ -21,7 +21,7 @@ class SpinalSimRamAccessTester extends SpinalSimFunSuite {
       val model = Array.fill(32)(Random.nextInt(1024*64))
       for ((v, i) <- model.zipWithIndex) dut.mem.setBigInt(i, v)
 
-      def simWrite() {
+      def simWrite(): Unit = {
         val address = Random.nextInt(32)
         val data = Random.nextInt(1024*64)
         dut.mem.setBigInt(address, data)
@@ -35,7 +35,7 @@ class SpinalSimRamAccessTester extends SpinalSimFunSuite {
       }
 
       dut.write.valid #= false
-      def dutWrite() {
+      def dutWrite(): Unit = {
         dut.clockDomain.waitSampling()
         val address = Random.nextInt(32)
         val data = Random.nextInt(1024*64)
@@ -87,7 +87,7 @@ class SpinalSimRamAccessTester extends SpinalSimFunSuite {
       val model = Array.fill(32)(Random.nextInt(1024*64))
       for ((v, i) <- model.zipWithIndex) dut.mem.setBigInt(i, v)
 
-      def simWrite() {
+      def simWrite(): Unit = {
         val address = Random.nextInt(32)
         val data = Random.nextInt(1024*64)
         dut.mem.setBigInt(address, data)
@@ -100,7 +100,7 @@ class SpinalSimRamAccessTester extends SpinalSimFunSuite {
       }
 
       dut.write.valid #= false
-      def dutWrite() {
+      def dutWrite(): Unit = {
         dut.clockDomain.waitSampling()
         val address = Random.nextInt(32)
         val data = Random.nextInt(1024*64)

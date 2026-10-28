@@ -13,7 +13,7 @@ class WhyNot extends Component{
 
 
 object WhyNot{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new WhyNot)
   }
 }

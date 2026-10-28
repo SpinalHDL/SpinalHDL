@@ -50,7 +50,7 @@ class MasterTester(val m : MasterSpec, val agent : MasterAgent){
     Array.fill[Boolean](bytes)(simRandom.nextBoolean())
   }
 
-  def startPerSource(perSourceBurst : Int, globalLock : Option[SimMutex] = None) {
+  def startPerSource(perSourceBurst : Int, globalLock : Option[SimMutex] = None): Unit = {
     for (masterParam <- node.m.masters) {
       val locks = mutable.HashMap[Long, SimMutex]()
       var randomAddress = 0l

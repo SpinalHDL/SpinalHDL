@@ -105,7 +105,7 @@ class Axi4SharedOnChipRamMultiPortTester extends SpinalAnyFunSuite {
         (read, write, readMonitor, writeMonitor)
     }
 
-    def generic_test(ports: Int) {
+    def generic_test(ports: Int): Unit = {
         memory.clear()
 
         val idWidth = log2Up(ports)

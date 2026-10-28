@@ -515,7 +515,7 @@ case class FormalAxi4Record(val config: Axi4Config, maxStrbs: Int) extends Bundl
     this
   }
 
-  def assignFromAx(ax: Stream[Axi4Ax]) {
+  def assignFromAx(ax: Stream[Axi4Ax]): Unit = {
     addr := ax.addr.resized
     if (config.useLock) isLockExclusive := ax.lock === Axi4.lock.EXCLUSIVE
     if (config.useBurst) burst := ax.burst
@@ -554,7 +554,7 @@ case class FormalAxi4Record(val config: Axi4Config, maxStrbs: Int) extends Bundl
     when(r.ready) { count := selected.count + 1 }.otherwise { count := selected.count }
   }
 
-  def assignFromB(b: Stream[Axi4B]) {
+  def assignFromB(b: Stream[Axi4B]): Unit = {
     responsed := b.ready
   }
 

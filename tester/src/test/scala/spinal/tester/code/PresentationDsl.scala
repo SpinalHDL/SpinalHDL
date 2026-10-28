@@ -35,7 +35,7 @@ object IntroHdl{
     io.result := a_and_b | not_c
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new MyComponent)
   }
 }
@@ -516,7 +516,7 @@ object Wosh{
     case class Apb3Mapper(bus : Apb3) {
       val spec = ArrayBuffer[Mapping]()
 
-      def flush() {
+      def flush(): Unit = {
         val doWrite = bus.PSEL(0) && bus.PENABLE && bus.PWRITE
         switch(bus.PADDR) {
           for (mapping <- spec) {
@@ -1106,7 +1106,7 @@ object Main105 extends App {
       case _ =>
     }
 
-    def rec(node : Nameable with SpinalTagReady, level : Int){
+    def rec(node : Nameable with SpinalTagReady, level : Int): Unit = {
       node.foreachTag{
         case mc : MemoryConnection if mc.m == node => {
           println("  "*level + mc)

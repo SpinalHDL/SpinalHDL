@@ -19,7 +19,7 @@ class StreamJoin[T1 <: Data, T2 <: Data](dataType_0: T1, dataType_1: T2) extends
 }
 
 class FormalJoinTester extends SpinalFormalFunSuite {
-  def testMain(backend: FormalBackend) {
+  def testMain(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(20)

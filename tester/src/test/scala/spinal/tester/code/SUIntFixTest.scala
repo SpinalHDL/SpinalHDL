@@ -109,7 +109,7 @@ class SIntFixRegression(roundType: RoundType) extends Component {
 }
 
 object genRtlCode {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig(mode = Verilog, targetDirectory="tmp/").generate(new UIntFixTry2)
     SpinalConfig(mode = Verilog, targetDirectory="tmp/").generate(new SIntFixTry2)
     SpinalConfig(mode = Verilog, targetDirectory="tmp/").generate(new UIntFixTry)

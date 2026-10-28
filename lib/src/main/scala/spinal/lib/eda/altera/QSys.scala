@@ -32,7 +32,7 @@ trait QSysifyInterfaceEmiter{
 
 class QSysify(filePath : String) {
   val interfaceEmiters = mutable.ArrayBuffer[QSysifyInterfaceEmiter]()
-  def emit(that : Component) {
+  def emit(that : Component): Unit = {
     val name = that.definitionName
     var out: java.io.FileWriter = null
     out = new java.io.FileWriter(filePath + name + "_hw.tcl")

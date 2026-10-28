@@ -142,7 +142,7 @@ class MandelbrotSblDemo(frameAddressOffset: Int, p: MandelbrotCoreParameters, co
 
 
 object MandelbrotSblDemo {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     for(i <- 0 until 1){
       SpinalVhdl({
         val vgaClock = ClockDomain.external("vga")

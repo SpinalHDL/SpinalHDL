@@ -284,7 +284,7 @@ object Wishbone{
     * @param allowResize allow resize allow the resize of the "from" signal
     * @param allowDrop allow to not connect if one of the two signals are null
     */
-  def driveWeak[T <: Data](from: T, to: T, defaultValue: () => T, allowResize : Boolean, allowDrop: Boolean){
+  def driveWeak[T <: Data](from: T, to: T, defaultValue: () => T, allowResize : Boolean, allowDrop: Boolean): Unit = {
     (from != null, to != null) match{
       case (false, false) =>
       case (false, true)  => if(defaultValue != null) to := defaultValue()

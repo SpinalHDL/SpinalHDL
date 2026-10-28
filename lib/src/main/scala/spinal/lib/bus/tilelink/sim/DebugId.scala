@@ -35,7 +35,7 @@ class IdAllocator(width : Int) {
 
   var occupancy = 0
 
-  protected def allocateImpl(id : Long){
+  protected def allocateImpl(id : Long): Unit = {
     allocated += id
     occupancy += 1
   }

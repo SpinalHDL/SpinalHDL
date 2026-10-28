@@ -22,7 +22,7 @@ class ZynqTest extends Component {
 }
 
 object MyMain {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new ZynqTest)
     SFix(2 exp, 3 exp).miaou(4)
 
