@@ -1,4 +1,4 @@
-package spinal.lib.misc.plic
+package spinal.lib.cpu.riscv.interrupt
 
 import spinal.core._
 import spinal.core.fiber._

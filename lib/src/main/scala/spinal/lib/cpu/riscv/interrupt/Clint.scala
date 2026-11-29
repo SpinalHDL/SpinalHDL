@@ -1,4 +1,4 @@
-package spinal.lib.misc
+package spinal.lib.cpu.riscv.interrupt
 
 import spinal.core._
 import spinal.core.fiber.{Fiber, Lock}
@@ -8,6 +8,7 @@ import spinal.lib.bus.amba4.axilite.{AxiLite4, AxiLite4Config, AxiLite4SlaveFact
 import spinal.lib.bus.bmb.{Bmb, BmbAccessCapabilities, BmbAccessParameter, BmbParameter, BmbSlaveFactory}
 import spinal.lib.bus.misc.BusSlaveFactory
 import spinal.lib.bus.wishbone.{Wishbone, WishboneConfig, WishboneSlaveFactory}
+import spinal.lib.misc.InterruptNode
 import spinal.lib.cpu.riscv.RiscvHart
 import scala.collection.Seq
 
