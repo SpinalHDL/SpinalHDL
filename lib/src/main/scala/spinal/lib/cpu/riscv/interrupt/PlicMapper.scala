@@ -1,4 +1,4 @@
-package spinal.lib.misc.plic
+package spinal.lib.cpu.riscv.interrupt
 
 import spinal.core._
 import spinal.lib._
@@ -16,7 +16,7 @@ case class PlicMapping(
   gatewayPriorityOffset : Int,  // offset for each interrupt source priority (each is a 32bit register)
   gatewayPendingOffset  : Int,  // offset for each interrupt source pending bit (as an array of bit)
   targetEnableOffset    : Int,  // offset for each interrupt _PER TARGET_ enable bit (as an array of bit)
-  targetThresholdOffset : Int,  // offset for the target's interrupt priority threshold (one per target) 
+  targetThresholdOffset : Int,  // offset for the target's interrupt priority threshold (one per target)
   targetClaimOffset     : Int,  // offset for the target's claim/complete register (one per target)
   gatewayPriorityShift  : Int,  // shift for 1 bus-width word for the interrupt priority (eg. 32bit => 0x04 => 1<<2 => shift = 2)
   targetThresholdShift  : Int,  // shift for the target threshold
@@ -25,7 +25,7 @@ case class PlicMapping(
   gatewayPriorityWriteGen : Boolean = true,   // optional generation for write priority for each interrupt source
   gatewayPriorityReadGen : Boolean,           // optional generation for read priority for each interrupt source
   gatewayPendingReadGen : Boolean,            // optional generation for read pending bit for each interrupt source
-  targetThresholdWriteGen : Boolean = true,   // optional generation for write threshold for each target  
+  targetThresholdWriteGen : Boolean = true,   // optional generation for write threshold for each target
   targetThresholdReadGen : Boolean,           // optional generation for read threshold for each target
   targetEnableWriteGen : Boolean = true,      // optional generation for write enable bit for each target's interrupt
   targetEnableReadGen : Boolean               // optional generation for read enable bit for each target's interrupt
@@ -81,7 +81,7 @@ object PlicMapper{
   // targets: the sequence of PlicTargets (eg. multiple cores) to generate the bus access control
   def apply(bus: BusSlaveFactory, mapping: PlicMapping)(gateways : Seq[PlicGateway], targets : Seq[PlicTarget]) = new Area{
     import mapping._
-    
+
     // for each gateway, generate priority register & pending bit as needed
     val gatewayMapping = for(gateway <- gateways) yield new Area{
       if(gatewayPriorityWriteGen && !gateway.priority.hasAssignment) bus.drive(gateway.priority, address = gatewayPriorityOffset + (gateway.id << gatewayPriorityShift), documentation = s"Driving priority for gateway ${gateway.getName()}. Inits to 0 (interrupt is disabled)" ) init(0)
