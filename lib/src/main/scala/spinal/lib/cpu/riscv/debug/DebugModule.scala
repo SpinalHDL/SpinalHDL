@@ -51,8 +51,19 @@ case class DebugHartBus() extends Bundle with IMasterSlave {
   }
 }
 
-object DebugModuleCmdErr extends SpinalEnum(binarySequential){
+object DebugModuleCmdErr extends SpinalEnum {
   val NONE, BUSY, NOT_SUPPORTED, EXCEPTION, HALT_RESUME, BUS, OTHER = newElement()
+  // Debug Spec 1.0 abstractcs.cmderr: 6 is reserved, 7 is "other".
+  // binarySequential would number OTHER as 6.
+  defaultEncoding = SpinalEnumEncoding("cmderr")(
+    NONE -> 0,
+    BUSY -> 1,
+    NOT_SUPPORTED -> 2,
+    EXCEPTION -> 3,
+    HALT_RESUME -> 4,
+    BUS -> 5,
+    OTHER -> 7
+  )
 }
 
 case class DebugSysBusCmd() extends Bundle{
