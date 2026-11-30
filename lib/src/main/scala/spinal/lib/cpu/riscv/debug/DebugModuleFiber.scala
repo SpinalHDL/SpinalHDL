@@ -39,7 +39,8 @@ class DebugModuleFiber() extends Area{
   val cmCd = ClockDomain.current
   val debugBuses = ArrayBuffer[DebugBus]()
   val thread = Fiber build new Area{
-    dmp.version = p.version + 1;
+    // dmstatus.version is the Debug Module claim. p.version is dtmcs.version and stays 1.
+    dmp.version = DebugModuleParameter.specVersion1_0;
     dmp.harts = harts.size;
     dmp.datacount = harts.map(_.getXlen()).max/32;
     dmp.hartsConfig = List(DebugModuleCpuConfig(

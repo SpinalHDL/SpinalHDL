@@ -15,6 +15,13 @@ case class DebugModuleParameter(var version : Int,
                                 var hartsConfig : Seq[DebugModuleCpuConfig],
                                 var withSysBus: Boolean = false)
 
+object DebugModuleParameter {
+  /** `dmstatus.version` for Debug Spec 0.13. Independent of `dtmcs.version`. */
+  val specVersion0_13 = 2
+  /** `dmstatus.version` for Debug Spec 1.0. Independent of `dtmcs.version`. */
+  val specVersion1_0 = 3
+}
+
 
 object DebugDmToHartOp extends SpinalEnum{
   val DATA, EXECUTE, REG_WRITE, REG_READ = newElement()
