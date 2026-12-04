@@ -102,50 +102,21 @@ class I2cAutoSim extends AnyFunSuite {
     // Publish internals for white-box probes (kept out of the library RTL)
     pubMaster(master); pubSlave(slave)
 
-    // Wire-level address sniffer (10-bit format verification): on a START
-    // (SDA fall while SCL high) capture the address bits sampled on SCL
-    // RISING edges — SDA is stable during SCL High, while at the falling edge
-    // the master has already set up the NEXT bit. Wire sequence: byte0[7..0]
-    // on rises n=0..7, ACK on n=8 (skipped), byte1[7..0] on n=9..16.
-    val snifByte0 = Reg(Bits(8 bits)) init(0)
-    val snifByte1 = Reg(Bits(8 bits)) init(0)
-    val snifAck0  = RegInit(True)  // SDA level at byte0 ACK slot (Low = ACKed)
-    val snifAck1  = RegInit(True)  // SDA level at byte1 ACK slot (Low = ACKed)
-    val snifCnt   = Reg(UInt(5 bits)) init(0)
-    val snifArmed = RegInit(False)
-    snifByte0.simPublic()
-    snifByte1.simPublic()
-    snifAck0.simPublic()
-    snifAck1.simPublic()
-    val sdaWPrev = RegInit(True)
-    val sclWPrev = RegInit(True)
-    when(!sdaWire && sdaWPrev && sclWire) { snifArmed := True; snifCnt := U(0) }
-    when(sclWire && !sclWPrev) {
-      when(snifArmed) {
-        val n = snifCnt
-        when(n < U(8)) { snifByte0((7 - n)(2 downto 0)) := sdaWire }
-        when(n === U(8)) { snifAck0 := sdaWire }
-        when(n > U(8) && n < U(17)) { snifByte1((16 - n)(2 downto 0)) := sdaWire }
-        when(n === U(17)) { snifAck1 := sdaWire; snifArmed := False }
-        snifCnt := snifCnt + U(1)
-      }
-    }
-    sdaWPrev := sdaWire
-    sclWPrev := sclWire
+    // Wire-level golden-frame sniffer + UM10204 sec. 3.1.3/3.1.4 conformance
+    // guards, shared with I2cAutoAxiLiteSim / TestTopDualMaster (pure-wire oracle,
+    // no DUT internals). `sdaForceLow` is the injection mask: forced SDA edges are
+    // testbench artifacts, not DUT behaviour. Aliased so assertion sites keep
+    // their `dut.<tap>` names.
+    val wireProbe = new I2cWireProbe(sclWire, sdaWire, inject = sdaForceLow)
+    val snifByte0  = wireProbe.snifByte0
+    val snifByte1  = wireProbe.snifByte1
+    val snifAck0   = wireProbe.snifAck0
+    val snifAck1   = wireProbe.snifAck1
+    val wireStart  = wireProbe.wireStart
+    val startCnt   = wireProbe.startCnt
+    val stopCnt    = wireProbe.stopCnt
+    val sdaViolCnt = wireProbe.sdaViolCnt
 
-    // ---- Wire-level conformance guards (UM10204 sec. 3.1.3 / 3.1.4) ----
-    // Derived PURELY FROM THE WIRES (independent oracle, no DUT internals):
-    //   START = SDA fall while SCL High; STOP = SDA rise while SCL High.
-    val sdaChanged = sdaWire =/= sdaWPrev
-    val wireStart = sdaChanged && sclWire && !sdaWire
-    val wireStop  = sdaChanged && sclWire && sdaWire
-    // START/STOP edge counters (golden-frame bookkeeping: a well-formed
-    // single transfer has exactly 1 START and 1 STOP; a Sr composite has 2).
-    val startCnt = Reg(UInt(8 bits)) init(0)
-    val stopCnt  = Reg(UInt(8 bits)) init(0)
-    startCnt.simPublic(); stopCnt.simPublic()
-    when(wireStart) { startCnt := startCnt + U(1) }
-    when(wireStop)  { stopCnt  := stopCnt + U(1) }
     // SCL edge tick history (GAP 7 wire-level timing measurement):
     // latch a global tick counter at every raw SCL edge. 1 tick = 10 ns
     // @ 100 MHz core, so tick counts are direct nanosecond measurement.
@@ -155,7 +126,7 @@ class I2cAutoSim extends AnyFunSuite {
     val sclEdgeTick = Mem(UInt(32 bits), 128)
     sclEdgeCnt.simPublic()
     sclEdgeTick.simPublic()
-    when(sclWire =/= sclWPrev) {
+    when(wireProbe.sclChanged) {
       sclEdgeTick.write(sclEdgeCnt(6 downto 0), tickCtr)
       sclEdgeCnt := sclEdgeCnt + U(1)
     }
@@ -175,26 +146,10 @@ class I2cAutoSim extends AnyFunSuite {
       snifP1Byte1 := snifByte1
       snifP1Ack1  := snifAck1
     }
-    // §3.1.3: SDA must be stable while SCL is High; the ONLY legal SDA
-    // edges over SCL-High are the START / STOP (Sr = STOP+START) shapes,
-    // which are exactly wireStart / wireStop. Any other SDA edge over
-    // SCL-High is a conformance violation. (Checking the edge shape on
-    // the SAME cycle avoids the off-by-one a trailing suppression window
-    // would have for the edge cycle itself.)
-    // Forced injections (sdaForceLow) are testbench artifacts, not DUT
-    // behaviour. Armed only after the first wire START so a power-up wire
-    // transient can never count.
-    val violArmed = RegInit(False)
-    when(startCnt > U(0)) { violArmed := True }
-    val sdaViolCnt = Reg(UInt(8 bits)) init(0)
-    sdaViolCnt.simPublic()
-    when(sdaChanged && sclWire && !(wireStart || wireStop) && !sdaForceLow && violArmed) {
-      sdaViolCnt := sdaViolCnt + U(1)
-    }
     // SCL rising-edge counter (recovery-pulse accounting).
     val sclRiseCnt = Reg(UInt(16 bits)) init(0)
     sclRiseCnt.simPublic()
-    when(sclWire && !sclWPrev) { sclRiseCnt := sclRiseCnt + U(1) }
+    when(wireProbe.sclRising) { sclRiseCnt := sclRiseCnt + U(1) }
 
     // Named observation taps: Verilator may mangle internal port-net names;
     // top-level aliases survive for the loser-release assertions.
@@ -370,28 +325,13 @@ class I2cAutoSim extends AnyFunSuite {
     bmbMark(masterARegBus); bmbMark(masterBRegBus); bmbMark(slaveARegBus); bmbMark(slaveBRegBus)
 
     // ---- Wire-level conformance guards (UM10204 sec. 3.1.3 / 3.1.4) ----
-    // PURE-WIRE oracle (identical methodology to TestTop): START = SDA fall
-    // while SCL High, STOP = SDA rise while SCL High; any OTHER SDA edge
-    // over SCL-High is a sec. 3.1.3 violation.
-    val sdaWPrev = RegInit(True)
-    val sclWPrev = RegInit(True)
-    val sdaChanged = sdaWire =/= sdaWPrev
-    val wireStart = sdaChanged && sclWire && !sdaWire
-    val wireStop  = sdaChanged && sclWire && sdaWire
-    val startCnt = Reg(UInt(8 bits)) init(0)
-    val stopCnt  = Reg(UInt(8 bits)) init(0)
-    startCnt.simPublic(); stopCnt.simPublic()
-    when(wireStart) { startCnt := startCnt + U(1) }
-    when(wireStop)  { stopCnt  := stopCnt + U(1) }
-    val violArmed = RegInit(False)
-    when(startCnt > U(0)) { violArmed := True }
-    val sdaViolCnt = Reg(UInt(8 bits)) init(0)
-    sdaViolCnt.simPublic()
-    when(sdaChanged && sclWire && !(wireStart || wireStop) && violArmed) {
-      sdaViolCnt := sdaViolCnt + U(1)
-    }
-    sdaWPrev := sdaWire
-    sclWPrev := sclWire
+    // Shared pure-wire oracle (same methodology as TestTop): START = SDA fall
+    // while SCL High, STOP = SDA rise while SCL High; any OTHER SDA edge over
+    // SCL-High is a sec. 3.1.3 violation.
+    val wireProbe = new I2cWireProbe(sclWire, sdaWire)
+    val startCnt   = wireProbe.startCnt
+    val stopCnt    = wireProbe.stopCnt
+    val sdaViolCnt = wireProbe.sdaViolCnt
 
     def addrW: Int = 7
 
