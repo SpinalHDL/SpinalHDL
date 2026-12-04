@@ -72,7 +72,7 @@ values and event pulses. Any bus family whose slave factory extends
 | 0x30 | CFG_TLOW | WO | SCL Low period |
 | 0x34 | CFG_THIGH | WO | SCL High period |
 | 0x38 | CFG_TBUF | WO | Post-STOP idle time |
-| 0x3C | CTRL | WO | `{abrt[0]}` — abort active transfer |
+| 0x3C | CTRL | WO | `{txFlush[1], abrt[0]}` — bit0 aborts the active transfer, bit1 discards preloaded **unsent** TX bytes. Both fire only when the *written value's* bit is set, so a read-modify-write that leaves them clear touches nothing |
 
 ### Interrupt Sources
 
@@ -106,6 +106,8 @@ values and event pulses. Any bus family whose slave factory extends
 > **Firmware contract (TX/RX FIFO sizing).**
 > - **TX:** before issuing a write command, preload **at least `byteCount`** (and `p2ByteCount` for the phase-2 write portion) bytes into the TX FIFO. The RTL pops one byte per transmitted bit-group and does **not** stall on an empty FIFO — an under-run shifts out undefined data with no `errCode`. Preloading is the responsibility of the driver (there is no hardware NAK for TX under-run).
 > - **RX:** drain RX_DATA within `fifoDepth` (default 64) bytes of a read, or the RX FIFO fills and the controller stops clocking (slave clock-stretch equivalent). Reads longer than `fifoDepth` must be drained incrementally.
+> - **TX recovery after a failed transfer:** an address-NACKed (or aborted) transfer STOPs before the data phase, so its preloaded bytes stay in the TX FIFO — the next transfer silently re-sends them. Write `CTRL.txFlush` (bit1) to discard staged bytes; that is also the only recovery path for a command rejected during bus-recovery tail (`errCode=5`). There is **no** auto-flush on error events, because the busy-reject interrupt fires while an in-flight transfer still owns the FIFO.
+> - **Flush is gated on the idle master:** `txFlush` is ignored while `STATUS.busy` is High, because the TX FIFO feeds the running transfer — a flush issued mid-transfer would starve it. Recovery from a stuck bus is therefore **abort → poll `busy == 0` → flush**; a busy-time write of bit1 does nothing (no abort, no data loss).
 
 ---
 

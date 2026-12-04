@@ -52,7 +52,9 @@ import spinal.lib.bus.misc.{BusSlaveFactory, BusSlaveFactoryAddressWrapper}
   *   0x30  CFG_TLOW     W: SCL low period
   *   0x34  CFG_THIGH    W: SCL high period
   *   0x38  CFG_TBUF     W: post-STOP idle time
-  *   0x3C  CTRL         W: {abrt[0]}
+  *   0x3C  CTRL         W: {txFlush[1], abrt[0]}   (both fire only when the
+  *                       WRITTEN VALUE's bit is set, so a read-modify-write that
+  *                       leaves them clear touches neither the bus nor the FIFO)
   */
 object I2cAutoMaster {
   case class Config(
@@ -78,8 +80,8 @@ object I2cAutoMaster {
    * to the controller's io. Must be elaborated in a scope that can see both
    * the factory's bus and the io (typically the parent component).
    *
-   * Event registers (CMD trigger, TX_DATA push, RX_DATA pop, CTRL abort) are
-   * one-cycle pulses derived from bus write/read handshakes; value registers
+   * Event registers (CMD trigger, TX_DATA push, RX_DATA pop, CTRL abort,
+   * CTRL txFlush) are one-cycle pulses derived from bus write/read handshakes; value registers
    * are plain registers. Pulse timing matches the legacy internal
    * BmbSlaveFactory implementation (pulse high one cycle after the bus
    * handshake).
@@ -181,15 +183,22 @@ object I2cAutoMaster {
     cfg.tHigh   := tHigh
     cfg.tBuf    := tBuf
 
-    // CTRL (0x3C): abort pulse. Fired only when the WRITTEN VALUE's bit0
-    // is 1 (nonStopWrite taps the bus write data combinationally), so a
-    // read-modify-write that leaves the bit clear does not abort the bus.
-    val ctrlAbBit = Bool()
+    // CTRL (0x3C): two action pulses. Each fires only when the WRITTEN VALUE's
+    // bit is 1 (nonStopWrite taps the bus write data combinationally), so a
+    // read-modify-write that leaves a bit clear touches nothing:
+    //   bit0 abrt     -> abort the active transfer
+    //   bit1 txFlush  -> discard preloaded, unsent TX bytes
+    val ctrlAbBit    = Bool()
+    val ctrlFlushBit = Bool()
     factory.nonStopWrite(ctrlAbBit, 0)
-    val abort = RegInit(False)
-    abort := False
-    factory.onWrite(0x3C) { abort := ctrlAbBit }
-    cfg.abort := abort
+    factory.nonStopWrite(ctrlFlushBit, 1)
+    val abort   = RegInit(False)
+    val txFlush = RegInit(False)
+    abort   := False
+    txFlush := False
+    factory.onWrite(0x3C) { abort := ctrlAbBit; txFlush := ctrlFlushBit }
+    cfg.abort   := abort
+    io.txFlush  := txFlush
   }
 }
 
@@ -214,6 +223,14 @@ case class I2cAutoMasterIo(c: I2cAutoMaster.Config) extends Bundle {
   // register map pulses valid for one cycle per TX_DATA write and never
   // holds it. See [[I2cAutoController]] for the overflow contract.
   val tx = slave(Flow(Bits(8 bits)))
+
+  // CTRL.TX_FLUSH (bit1): one-cycle pulse from the register write. Discards every
+  // preloaded byte still sitting in the TX FIFO. Needed because an address-NACKed
+  // transfer STOPs before the data phase, so its staged bytes are never consumed:
+  // without a flush the next transfer silently re-sends them.
+  // Ignored while the engine is busy (see fifoStage): the FIFO feeds the running
+  // transfer, so recovery means abort -> wait idle -> flush.
+  val txFlush = in Bool()
 
   // RX_DATA pop-on-read modeled as a real Stream: valid = head available,
   // payload = pre-pop head, ready = accepted register read. ready is driven
@@ -315,15 +332,22 @@ class I2cAutoMaster(c: I2cAutoMaster.Config) extends Component {
     txFifo.io.push.valid   := io.tx.valid
     txFifo.io.push.payload := io.tx.payload
 
-    // A CMD rejected while the engine is IDLE (external bus held: req.ready =
-    // !busy && !busBusyExt) would strand the bytes the host already pushed for
-    // it — the CSR map has no flush register, so firmware could never recover.
-    // Discard pending bytes on exactly that reject. A reject while busy must
-    // keep the in-flight transfer's remaining bytes, which share this FIFO.
-    // shortcut: a G5 recovery-tail reject (busy High through the tail) still
-    // strands its bytes; add a CTRL flush bit if firmware needs post-timeout
-    // recovery.
-    txFifo.io.flush := io.cmd.trigger && !req.ready && !engine.io.status.busy
+    // Two flush sources:
+    //  - an auto-flush on a CMD rejected while the engine is IDLE (external bus
+    //    held: req.ready = !busy && !busBusyExt), which would otherwise strand
+    //    the bytes the host already pushed for that command. A reject while
+    //    busy must KEEP the in-flight transfer's remaining bytes, which share
+    //    this FIFO — hence auto-flush is gated on !busy and there is no
+    //    auto-flush on the error events (evtError also fires while a transfer
+    //    is still in flight, see I2cAutoController busy-reject).
+    //  - CTRL.TX_FLUSH (io.txFlush), the explicit firmware recovery path: it
+    //    discards staged bytes after an aborted / address-NACKed transfer, and
+    //    covers the G5 recovery-tail reject that the !busy gate above cannot.
+    // Both sources are gated on the master being IDLE: this FIFO is the supply
+    // of a running transfer, so a flush issued mid-transfer would starve it.
+    // Hardware enforces the contract — a busy-time TX_FLUSH write is ignored.
+    val txIdle = !engine.io.status.busy
+    txFifo.io.flush := (io.cmd.trigger && !req.ready && txIdle) || (io.txFlush && txIdle)
 
     // txFifo pop side feeds the controller's pull seam (one byte per fire).
     engine.io.txData << txFifo.io.pop
