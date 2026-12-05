@@ -55,6 +55,10 @@ import spinal.lib.bus.misc.{BusSlaveFactory, BusSlaveFactoryAddressWrapper}
   *   0x3C  CTRL         W: {txFlush[1], abrt[0]}   (both fire only when the
   *                       WRITTEN VALUE's bit is set, so a read-modify-write that
   *                       leaves them clear touches neither the bus nor the FIFO)
+  *   0x40  STATUS_FIFO  R: {txSpace[2W-1:W], rxLevel[W-1:0]},
+  *                       W = log2Up(fifoDepth+1) (default fifoDepth = 64 -> W = 7).
+  *                       FIFO watermarks, so firmware plans against capacity instead
+  *                       of polling the STATUS availability booleans.
   */
 object I2cAutoMaster {
   case class Config(
@@ -151,6 +155,12 @@ object I2cAutoMaster {
     factory.read(0x18, 0 -> status.busy, 1 -> status.txAvail, 2 -> status.rxAvail,
                  3 -> status.errCode, 6 -> status.aborted, 7 -> status.txFull)
 
+    // STATUS_FIFO (0x40): {txSpace[2W-1:W], rxLevel[W-1:0]}. Watermarks are read-only
+    // pass-throughs of the host FIFO counters — no new counting logic, and purely
+    // additive (no STATUS bit moved), so existing firmware is unaffected. The width
+    // W = log2Up(fifoDepth+1) comes from the io fields themselves, so it tracks Config.
+    factory.read(0x40, 0 -> status.rxLevel, status.rxLevel.getWidth -> status.txSpace)
+
     // Interrupts
     val intEn  = RegInit(B(0, 3 bits))
     val intClr = RegInit(B(0, 3 bits))
@@ -246,6 +256,9 @@ case class I2cAutoMasterIo(c: I2cAutoMaster.Config) extends Bundle {
     val txAvail = out Bool()
     val rxAvail = out Bool()
     val txFull  = out Bool()
+    // FIFO watermarks (STATUS_FIFO, 0x40): entries staged in RX, free slots in TX.
+    val rxLevel = out UInt(log2Up(c.fifoDepth + 1) bits)
+    val txSpace = out UInt(log2Up(c.fifoDepth + 1) bits)
   }
 
   val intr = new Bundle {
@@ -390,6 +403,12 @@ class I2cAutoMaster(c: I2cAutoMaster.Config) extends Component {
   io.status.txAvail := txFifo.io.pop.valid
   io.status.rxAvail := rxFifo.io.pop.valid
   io.status.txFull  := !txFifo.io.push.ready
+  // Watermarks straight from the FIFO pointers (same width, log2Up(depth+1)).
+  // Note the pop-side accounting: with latency = 0 the byte presented on
+  // rxFifo.io.pop is still counted until firmware pops it, so rxLevel counts
+  // bytes not yet consumed by firmware — which is what a driver needs.
+  io.status.rxLevel := rxFifo.io.occupancy
+  io.status.txSpace := txFifo.io.availability
 
   engine.io.cfg <> io.cfg
 

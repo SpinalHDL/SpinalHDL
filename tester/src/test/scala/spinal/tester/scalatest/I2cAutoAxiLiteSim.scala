@@ -427,4 +427,61 @@ class I2cAutoAxiLiteSim extends AnyFunSuite {
       assertWireClean(dut, starts = 1, stops = 1)
     }
   }
+
+  // -------------------------------------------------------------------------
+  test("AXI4-Lite: STATUS_FIFO (0x40) watermarks — txSpace sizes preloading, rxLevel tracks pops") {
+    runSim { (dut, m, s) =>
+      val cd = dut.clockDomain
+      cd.waitActiveEdge(5)
+
+      // Top uses fifoDepth = 64 -> W = log2Up(65) = 7: rxLevel = bits[6:0], txSpace = bits[13:7].
+      def wm(a: Int): (Int, Int) = (a & 0x7F, (a >> 7) & 0x7F)   // (rxLevel, txSpace)
+      def wmHex: String = f"${axiRead(m, 0x40)}%02X"
+
+      cfgTiming(m)
+      cfgSlave(s, 0x28)
+      cd.waitActiveEdge(10)
+
+      // Idle baseline: both FIFOs empty.
+      assert(wm(axiRead(m, 0x40)) == (0, 64), s"baseline STATUS_FIFO=0x$wmHex, expected rxLevel=0 txSpace=64")
+
+      // Preload per-byte accounting (not just the txFull boolean).
+      pushTx(m, 0xDE); pushTx(m, 0xAD); pushTx(m, 0xBE)
+      cd.waitActiveEdge(3)
+      assert(wm(axiRead(m, 0x40)) == (0, 61), s"txSpace must drop by one per preloaded byte (STATUS_FIFO=0x$wmHex)")
+
+      issueCmd(m, addr = 0x28, rw = false, byteCount = 3)
+      waitForIdle(dut)
+      cd.waitActiveEdge(5)
+      assert(wm(axiRead(m, 0x40)) == (0, 64), s"txSpace must return to depth once the transfer consumed the preload (STATUS_FIFO=0x$wmHex)")
+      assert(dut.slave.ram.getBigInt(2).toInt == 0xBE, "preloaded payload lost")
+
+      // Read path: rxLevel counts bytes not yet popped and steps down per RX_DATA pop.
+      dut.slave.ram.setBigInt(0, 0x11); dut.slave.ram.setBigInt(1, 0x22); dut.slave.ram.setBigInt(2, 0x33)
+      axiWrite(s, 0x04, 0)                 // slave PTR = 0
+      cd.waitActiveEdge(10)
+      issueCmd(m, addr = 0x28, rw = true, byteCount = 3)
+      waitForIdle(dut)
+      cd.waitActiveEdge(5)
+      assert(wm(axiRead(m, 0x40)) == (3, 64), s"rxLevel must report the 3 unread bytes (STATUS_FIFO=0x$wmHex)")
+
+      // A watermark read is side-effect free: it must not pop RX data.
+      for (_ <- 0 until 5) axiRead(m, 0x40)
+      assert(wm(axiRead(m, 0x40))._1 == 3, s"reading STATUS_FIFO consumed an RX byte (STATUS_FIFO=0x$wmHex)")
+
+      var rx = List.empty[Int]
+      while (rx.size < 3) {
+        val level = wm(axiRead(m, 0x40))._1     // firmware polls the watermark, then pops
+        if (level > 0) {
+          rx ::= (axiRead(m, 0x14) & 0xFF)
+          val after = wm(axiRead(m, 0x40))._1
+          assert(after == level - 1, s"rxLevel did not step down per pop ($level -> $after)")
+        }
+      }
+      assert(rx.reverse == List(0x11, 0x22, 0x33), s"RX=${rx.reverse.map(v => f"0x$v%02X")}, expected List(0x11, 0x22, 0x33)")
+      assert(wm(axiRead(m, 0x40)) == (0, 64), s"watermarks must be back to idle after draining (STATUS_FIFO=0x$wmHex)")
+
+      assertWireClean(dut, starts = 2, stops = 2)
+    }
+  }
 }

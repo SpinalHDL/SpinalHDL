@@ -38,7 +38,7 @@ class I2cAutoAxiLiteMaster(fifoDepth: Int = 64, timerWidth: Int = 12) extends Co
 
 object I2cAutoAxiLiteMaster {
   // The map is packed for 32-bit words and every offset is word-aligned
-  // (0x00..0x3C), which AxiLite4SlaveFactory asserts on.
+  // (0x00..0x40), which AxiLite4SlaveFactory asserts on.
   def getAxiLite4Config = AxiLite4Config(addressWidth = 8, dataWidth = 32)
 
   def main(args: Array[String]): Unit = {
