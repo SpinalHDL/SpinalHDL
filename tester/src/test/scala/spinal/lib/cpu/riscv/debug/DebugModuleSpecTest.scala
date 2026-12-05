@@ -79,8 +79,20 @@ class DebugModuleSpecTest extends AnyFunSuite {
     got
   }
 
-  test("dmstatus.version follows the parameter") {
-    assert(dmVersion(DebugModuleParameter.specVersion0_13) == 2)
+  test("dmstatus.version is Debug Spec 1.0") {
     assert(dmVersion(DebugModuleParameter.specVersion1_0) == 3)
+  }
+
+  test("Debug Spec 0.13 is rejected") {
+    val caught = intercept[IllegalArgumentException] {
+      DebugModule(DebugModuleParameter(
+        version = 2,
+        harts = 1,
+        progBufSize = 2,
+        datacount = 1,
+        hartsConfig = List(DebugModuleCpuConfig(32, 0, false))
+      ))
+    }
+    assert(caught.getMessage.contains("Debug Spec 1.0"))
   }
 }

@@ -9,7 +9,7 @@ import scala.collection.mutable.ArrayBuffer
   */
 class DebugModuleAbstractBusyTest extends AnyFunSuite {
   lazy val compiled = SimConfig.compile(DebugModule(DebugModuleParameter(
-    version = 2, harts = 1, progBufSize = 2, datacount = 1,
+    version = DebugModuleParameter.specVersion1_0, harts = 1, progBufSize = 2, datacount = 1,
     hartsConfig = List(DebugModuleCpuConfig(32, 0, false)))))
 
   val original = BigInt("00261005", 16) // read x5, then execute program buffer
@@ -98,7 +98,7 @@ class DebugModuleAbstractBusyTest extends AnyFunSuite {
     }
     cd.waitSampling(5)
     write(0x10, 1)
-    assert((read(0x11) & 15) == 2) // no compliance version bump
+    assert((read(0x11) & 15) == DebugModuleParameter.specVersion1_0)
     write(0x20, nop)
     write(0x21, ebreak)
     write(0x04, 0x12345678)

@@ -9,7 +9,7 @@ import scala.collection.mutable.ArrayBuffer
   */
 class DebugModuleDataRegisterTest extends AnyFunSuite {
   def parameter(datacount: Int, configs: DebugModuleCpuConfig*) = DebugModuleParameter(
-    version = 2, harts = configs.size, progBufSize = 2, datacount = datacount,
+    version = DebugModuleParameter.specVersion1_0, harts = configs.size, progBufSize = 2, datacount = datacount,
     hartsConfig = configs)
 
   lazy val single = SimConfig.compile(DebugModule(parameter(1, DebugModuleCpuConfig(32, 0, false))))

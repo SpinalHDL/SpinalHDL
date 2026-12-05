@@ -16,9 +16,9 @@ case class DebugModuleParameter(var version : Int,
                                 var withSysBus: Boolean = false)
 
 object DebugModuleParameter {
-  /** `dmstatus.version` for Debug Spec 0.13. Independent of `dtmcs.version`. */
-  val specVersion0_13 = 2
-  /** `dmstatus.version` for Debug Spec 1.0. Independent of `dtmcs.version`. */
+  /** `dmstatus.version` for Debug Spec 1.0. Independent of `dtmcs.version`.
+    * Debug Spec 0.13 (value 2) is not implemented.
+    */
   val specVersion1_0 = 3
 }
 
@@ -97,6 +97,12 @@ case class DebugSysBus() extends Bundle with IMasterSlave{
 
 object DebugModule{
   val CSR_DATA = 0x7B4
+  // Component's constructor registers a toplevel, so reject 0.13 before `new`.
+  def apply(p : DebugModuleParameter): DebugModule = {
+    require(p.version == DebugModuleParameter.specVersion1_0,
+      s"DebugModule implements Debug Spec 1.0 only; dmstatus.version must be ${DebugModuleParameter.specVersion1_0} (got ${p.version})")
+    new DebugModule(p)
+  }
   def csrr(dataId : Int, regId : UInt) = B(0x00002073 | (CSR_DATA + dataId << 20), 32 bits) | (regId.asBits << 7).resized
   def csrw(dataId : Int, regId : UInt) = B(0x00001073 | (CSR_DATA + dataId << 20), 32 bits) | (regId.asBits << 15).resized
   def ebreak() = B(0x00100073, 32 bits)
