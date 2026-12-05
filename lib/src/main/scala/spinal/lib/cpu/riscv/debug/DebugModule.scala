@@ -15,6 +15,13 @@ case class DebugModuleParameter(var version : Int,
                                 var hartsConfig : Seq[DebugModuleCpuConfig],
                                 var withSysBus: Boolean = false)
 
+object DebugModuleParameter {
+  /** `dmstatus.version` for Debug Spec 1.0. Independent of `dtmcs.version`.
+    * Debug Spec 0.13 (value 2) is not implemented.
+    */
+  val specVersion1_0 = 3
+}
+
 
 object DebugDmToHartOp extends SpinalEnum{
   val DATA, EXECUTE, REG_WRITE, REG_READ = newElement()
@@ -51,8 +58,19 @@ case class DebugHartBus() extends Bundle with IMasterSlave {
   }
 }
 
-object DebugModuleCmdErr extends SpinalEnum(binarySequential){
+object DebugModuleCmdErr extends SpinalEnum {
   val NONE, BUSY, NOT_SUPPORTED, EXCEPTION, HALT_RESUME, BUS, OTHER = newElement()
+  // Debug Spec 1.0 abstractcs.cmderr: 6 is reserved, 7 is "other".
+  // binarySequential would number OTHER as 6.
+  defaultEncoding = SpinalEnumEncoding("cmderr")(
+    NONE -> 0,
+    BUSY -> 1,
+    NOT_SUPPORTED -> 2,
+    EXCEPTION -> 3,
+    HALT_RESUME -> 4,
+    BUS -> 5,
+    OTHER -> 7
+  )
 }
 
 case class DebugSysBusCmd() extends Bundle{
@@ -79,6 +97,12 @@ case class DebugSysBus() extends Bundle with IMasterSlave{
 
 object DebugModule{
   val CSR_DATA = 0x7B4
+  // Component's constructor registers a toplevel, so reject 0.13 before `new`.
+  def apply(p : DebugModuleParameter): DebugModule = {
+    require(p.version == DebugModuleParameter.specVersion1_0,
+      s"DebugModule implements Debug Spec 1.0 only; dmstatus.version must be ${DebugModuleParameter.specVersion1_0} (got ${p.version})")
+    new DebugModule(p)
+  }
   def csrr(dataId : Int, regId : UInt) = B(0x00002073 | (CSR_DATA + dataId << 20), 32 bits) | (regId.asBits << 7).resized
   def csrw(dataId : Int, regId : UInt) = B(0x00001073 | (CSR_DATA + dataId << 20), 32 bits) | (regId.asBits << 15).resized
   def ebreak() = B(0x00100073, 32 bits)
