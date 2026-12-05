@@ -1732,6 +1732,74 @@ class I2cAutoSim extends AnyFunSuite {
     }
   }
 
+  /**
+    * UM10204 §3.1.6: a NACK means “no receiver is present with the transmitted
+    * address” (case 1) and the master “can then generate either a STOP condition
+    * to abort the transfer, or a repeated START”. §3.1.11 Fig 14/15 makes A1 the
+    * gate for the rest of the 10-bit header: A2 is only ever clocked by devices
+    * that already ACKed A1.
+    *
+    * So an address-NACKed 10-bit transfer must end after ONE byte on the wire.
+    * Wire-level accounting: 9 SCL rising edges clock the header byte (8 data +
+    * the ACK slot), and STOP adds one more (raise SCL, then raise SDA) = 10.
+    * Before this fix the A1 NACK was ignored — the engine kept clocking the low
+    * address byte (A2 slot) and, for a read, walked on into the RESTART.
+    */
+  test("I2cAuto 10-bit: NACK on the first header byte (A1) aborts with ADDR_NACK") {
+    runSim10bit { dut =>
+      val cd = dut.clockDomain
+
+      dut.cfgMasterTiming()
+      dut.regWriteSlave(0x1C, 1)
+      // No responder: a 10-bit slave evaluates its full address only at A2
+      // (§3.1.11 — A1 is the 11110-prefix match), so the way to get a NACK on the
+      // FIRST header byte is an unaddressed bus: matchEn = 0 (ADDR bit10 clear).
+      regWrite(dut, isMaster = false, addr = 0x00, data = 0x3FF)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      // ---- phase A: 10-bit WRITE header NACKed at A1 ----
+      val wa = 0x345
+      pushTx(dut, 0x42)                       // staged; must never reach the wire
+      dut.issueCmd(addr = wa, rw = false, byteCount = 1)
+      waitForIdle(dut)
+      cd.waitActiveEdge(5)
+
+      val wB0 = dut.snifByte0.toInt
+      assert(wB0 == (0xF0 | (((wa >> 8) & 0x3) << 1)),
+        f"wire byte0=0x$wB0%02X, expected the 10-bit write header of 0x$wa%03X")
+      assert(dut.snifAck0.toBoolean, "an unaddressed slave must NACK A1 (SDA High in slot 9)")
+      val wErr = dut.master.status.errCode.toInt
+      assert(wErr == 1, s"errCode=$wErr, expected 1 (ADDR_NACK) on the FIRST 10-bit header byte")
+      assert(dut.sclRiseCnt.toInt == 10,
+        s"sclRiseCnt=${dut.sclRiseCnt.toInt}, expected 10 (9 for the header byte + 1 for STOP): " +
+        "the master clocked more address bytes after the A1 NACK")
+      assert(dut.snifByte1.toInt == 0,
+        f"snifByte1=0x${dut.snifByte1.toInt}%02X was clocked out — the low address byte (A2) must not be sent after an A1 NACK")
+      assertWireClean(dut, expectStarts = 1, expectStops = 1)
+
+      // ---- phase B: 10-bit READ header NACKed at A1 (no Sr may follow) ----
+      val risesA = dut.sclRiseCnt.toInt
+      val ra = 0x1BC
+      dut.issueCmd(addr = ra, rw = true, byteCount = 3)
+      waitForIdle(dut)
+      cd.waitActiveEdge(5)
+
+      // Fig 15: phase-1 slot 0 carries R/W = 0 (the direction flips only after Sr).
+      val rB0 = dut.snifByte0.toInt
+      assert(rB0 == (0xF0 | (((ra >> 8) & 0x3) << 1)),
+        f"wire byte0=0x$rB0%02X, expected the phase-1 header of a 10-bit read to 0x$ra%03X")
+      assert(dut.snifAck0.toBoolean, "an unaddressed slave must NACK A1 on a read too")
+      val rErr = dut.master.status.errCode.toInt
+      assert(rErr == 1, s"errCode=$rErr, expected 1 (ADDR_NACK) on the read header's A1")
+      assert(dut.sclRiseCnt.toInt - risesA == 10,
+        s"phase B clocked ${dut.sclRiseCnt.toInt - risesA} SCL edges, expected 10: " +
+        "the master must not reach the low address byte / RESTART after an A1 NACK")
+      // One START per frame: a second START would mean it walked into Sr (Fig 15).
+      assertWireClean(dut, expectStarts = 2, expectStops = 2)
+    }
+  }
+
   test("I2cAuto 10-bit: read 3 bytes") {
     runSim10bit { dut =>
       val cd = dut.clockDomain

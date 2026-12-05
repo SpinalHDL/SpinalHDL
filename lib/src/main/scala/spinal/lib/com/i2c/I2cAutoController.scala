@@ -564,20 +564,29 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
                   }
                 }
               } otherwise {
-                // Intermediate address byte: the A2 slot of the 10-bit WRITE
-                // header. A 10-bit READ continues with a repeated START here
-                // (Fig 15), followed by the single read-header byte and A3;
-                // a 10-bit WRITE just continues to the low address byte.
-                // (The Sr triggers on the LOW byte, dataStart-2 — firing it
-                // after the write header would drop the low address byte.)
-                when(tenBitReadPhase && byteNum === (dataStart - U(2, 9 bits))) {
-                  byteNum := dataStart - U(1)  // read-header slot
-                  bitPos  := U(0)
-                  goto(RESTART0)
+                // Intermediate address byte — only reachable in 10-bit mode: A1 of
+                // the write header (Fig 14), and A1/A2 before the Sr of a 10-bit
+                // READ (Fig 15). A NACK here means “no receiver is present with the
+                // transmitted address” (§3.1.6 case 1), so the master aborts exactly
+                // as it does on the last address byte: sending the next address byte
+                // would put bytes on the wire that nobody acknowledged.
+                // (The Sr triggers on the LOW byte, dataStart-2 — firing it after the
+                // write header would drop the low address byte.)
+                when(sdaFilt) {  // NACK on A1 / A2
+                  status.errCode := U(Err.ADDR_NACK, 3 bits)
+                  io.evtError      := True
+                  // busy stays high through the STOP tail; released in TBUF.
+                  goto(STOP0)
                 } otherwise {
-                  byteNum := byteNum + U(1)
-                  bitPos  := U(0)
-                  goto(BIT_LOW)
+                  when(tenBitReadPhase && byteNum === (dataStart - U(2, 9 bits))) {
+                    byteNum := dataStart - U(1)  // read-header slot
+                    bitPos  := U(0)
+                    goto(RESTART0)
+                  } otherwise {
+                    byteNum := byteNum + U(1)
+                    bitPos  := U(0)
+                    goto(BIT_LOW)
+                  }
                 }
               }
             } otherwise {
