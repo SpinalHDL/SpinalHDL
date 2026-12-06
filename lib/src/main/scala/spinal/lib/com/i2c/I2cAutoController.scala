@@ -173,7 +173,7 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
   // the pre-seam head-capture had on an empty FIFO, caught in simulation by
   // the assert below. CONTRACT: the host MUST present >= byteCount TX bytes
   // (plus p2ByteCount for phase 2) before/during the transfer.
-  val txByte    = Reg(Bits(8 bits)) init(0)  // next byte to shift out (host-fed)
+  val txByte    = RegInit(B(0, 8 bits))  // next byte to shift out (host-fed)
   val txDemand  = Bool()
   txDemand := False  // default; the FSM sets True on each byte-boundary need
   io.txData.ready := txDemand
@@ -188,11 +188,11 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
   // mandatory — mirroring the old rxPushData). A byte completing while the
   // previous one is still pending and not absorbed this cycle would be
   // silently dropped: the assert below makes that loud in simulation.
-  val rxByte      = Reg(Bits(8 bits)) init(0)  // received-byte accumulator (FSM fills)
+  val rxByte      = RegInit(B(0, 8 bits))  // received-byte accumulator (FSM fills)
   val rxByteReady = Bool()
   rxByteReady := False  // default; the FSM sets True when a byte completes
   val rxDataValid   = RegInit(False)
-  val rxDataPayload = Reg(Bits(8 bits)) init(0)
+  val rxDataPayload = RegInit(B(0, 8 bits))
   when(io.rxData.fire) { rxDataValid := False }
   when(rxByteReady) {
     rxDataValid   := True
@@ -221,7 +221,7 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
   // pokes timeoutCtr directly on state entries / the stretch keep-alive.
   val watchdog = new Area {
     val timeoutFired = RegInit(False)
-    val timeoutCtr   = Reg(UInt(TIMEOUT_W bits)) init(0)
+    val timeoutCtr   = RegInit(U(0, TIMEOUT_W bits))
     when(timeoutCtr =/= U(0)) {
       timeoutCtr := timeoutCtr - U(1)
       timeoutFired := timeoutCtr === U(1)
@@ -278,8 +278,8 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
     // can power up mid-transfer on the bus, arm the tracker earlier (initialize
     // busSeenOnce := True) at the cost of the power-up transient guard above.
     val quad   = Cat(sclSync, sdaSync)  // bit1 = SCL, bit0 = SDA
-    val qPrev  = RegNext(quad) init(B(3, 2 bits))
-    val qPrev2 = RegNext(qPrev) init(B(3, 2 bits))
+    val qPrev  = RegNext(quad, B(3, 2 bits))
+    val qPrev2 = RegNext(qPrev, B(3, 2 bits))
     val startEvt = (qPrev2 === B(3, 2 bits)) && (qPrev === B(2, 2 bits)) && (quad === B(2, 2 bits))
     val stopEvt  = (qPrev2 === B(2, 2 bits)) && (qPrev === B(3, 2 bits)) && (quad === B(3, 2 bits))
     when(!status.busy && busSeenOnce) {
@@ -295,12 +295,12 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
   val fsm = new StateMachine {
 
     // Timer with armed flag to avoid spurious timerDone on entry cycle
-    val timer      = Reg(UInt(c.timerWidth bits)) init(0)
+    val timer      = RegInit(U(0, c.timerWidth bits))
     val timerArmed = RegInit(False)
     val timerDone  = timerArmed && timer === U(0)
 
     // 9-pulse recovery counter
-    val recovCtr   = Reg(UInt(4 bits)) init(0)
+    val recovCtr   = RegInit(U(0, 4 bits))
 
     // --- #10: START/STOP setup-hold segments derived from the bit timing ---
     // The I2C spec's START/STOP setup minima (UM10204 Table 10, e.g.
@@ -354,11 +354,11 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
     val sclDrive = RegInit(True)
 
     // Latched params
-    val latAddr     = Reg(Bits(addrW bits)) init(0)
+    val latAddr     = RegInit(B(0, addrW bits))
     val latRw       = RegInit(False)
     val latHasP2    = RegInit(False)
-    val latP2ByteCount     = Reg(UInt(8 bits)) init(0)
-    val latP2Addr      = Reg(Bits(addrW bits)) init(0)
+    val latP2ByteCount     = RegInit(U(0, 8 bits))
+    val latP2Addr      = RegInit(B(0, addrW bits))
     val latP2AddrValid = RegInit(False)
 
     // Derived

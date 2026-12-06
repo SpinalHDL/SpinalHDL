@@ -79,7 +79,7 @@ object I2cAutoSlave {
     val ramAddrW = cfg.ptrVal.getWidth
 
     // ADDR (0x00): {matchEn[addrW], addr[addrW-1:0]}
-    val addrReg    = Reg(Bits(addrW bits)) init(0)
+    val addrReg    = RegInit(B(0, addrW bits))
     val matchEnReg = RegInit(True)
     factory.write(addrReg, 0x00, 0)
     factory.write(matchEnReg, 0x00, addrW)
@@ -89,7 +89,7 @@ object I2cAutoSlave {
     cfg.addrMatchEn := matchEnReg
 
     // PTR (0x04): value + one-cycle load pulse; live readback from the core
-    val ptrVal  = Reg(UInt(ramAddrW bits)) init(0)
+    val ptrVal  = RegInit(U(0, ramAddrW bits))
     val ptrLoad = RegInit(False)
     factory.write(ptrVal, 0x04)
     ptrLoad := False
@@ -99,8 +99,8 @@ object I2cAutoSlave {
     factory.read(status.ptr, 0x04)
 
     // RAM_IND (0x08): value + one-cycle write pulse
-    val ramWrAddr  = Reg(UInt(ramAddrW bits)) init(0)
-    val ramWrData  = Reg(Bits(8 bits)) init(0)
+    val ramWrAddr  = RegInit(U(0, ramAddrW bits))
+    val ramWrData  = RegInit(B(0, 8 bits))
     val ramWrValid = RegInit(False)
     factory.write(ramWrAddr, 0x08, 0)
     factory.write(ramWrData, 0x08, ramAddrW)
@@ -128,8 +128,8 @@ object I2cAutoSlave {
     intr.clr := intClr
 
     // Config
-    val sampDiv = Reg(UInt(cfg.sampDiv.getWidth bits)) init(0)
-    val timeout = Reg(UInt(20 bits)) init(0)
+    val sampDiv = RegInit(U(0, cfg.sampDiv.getWidth bits))
+    val timeout = RegInit(U(0, 20 bits))
     factory.write(sampDiv, 0x1C)
     factory.write(timeout, 0x20)
     cfg.sampDiv := sampDiv
@@ -239,10 +239,10 @@ class I2cAutoSlave(c: I2cAutoSlave.Config) extends Component {
   // byte1 = A7..A0. A[9:8] and R/W are buffered from the first byte; the
   // prefix guard rejects frames lacking the 11110 marker (e.g. 7-bit traffic
   // on a shared bus).
-  val tenBitUpper = Reg(Bits(2 bits)) init(0)
+  val tenBitUpper = RegInit(B(0, 2 bits))
   val tenBitRw    = RegInit(False)
   val tenBitPrefixOk = RegInit(False)
-  val addrByteIdx = Reg(UInt(1 bits)) init(0)  // 0=first addr byte, 1=second
+  val addrByteIdx = RegInit(U(0, 1 bits))  // 0=first addr byte, 1=second
   // tenBitUpper / addrByteIdx are only written inside the `if (c.support10bit)`
   // generation branch (and only on 11110-prefix frames); in 7-bit builds they
   // are never assigned at all. The tag tells SpinalHDL the missing assignments
@@ -251,7 +251,7 @@ class I2cAutoSlave(c: I2cAutoSlave.Config) extends Component {
   addrByteIdx.allowUnsetRegToAvoidLatch
 
   // === Data pointer (hardware-owned; firmware loads via ptrLoad) ===
-  val dataPtr = Reg(UInt(ramAddrW bits)) init(0)
+  val dataPtr = RegInit(U(0, ramAddrW bits))
 
   // === Internal RAM ===
   // readAsync emits a benign "can only be write first into Verilog" warning.
@@ -272,7 +272,7 @@ class I2cAutoSlave(c: I2cAutoSlave.Config) extends Component {
   val inFrame   = RegInit(False)
   val isRead    = RegInit(False)
   val bitPos    = RegInit(U(0, 4 bits))
-  val rxAccum   = Reg(Bits(8 bits)) init(0)
+  val rxAccum   = RegInit(B(0, 8 bits))
   val hasStarted = RegInit(False)  // True after address+ACK complete
   val inAck     = RegInit(False)  // True when next SCL rise is the ACK bit
   // Set when the master NACKs a read byte: the slave must release SDA and

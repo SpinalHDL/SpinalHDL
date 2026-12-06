@@ -98,7 +98,7 @@ object I2cAutoMaster {
     // CMD (0x00): fields + trigger. Field regs update at the write edge; the
     // trigger pulse goes high the following cycle, so the FSM latches stable
     // field values.
-    val cmdAddr     = Reg(Bits(addrW bits)) init(0)
+    val cmdAddr     = RegInit(B(0, addrW bits))
     val cmdRw       = RegInit(False)
     val cmdPhase2   = RegInit(False)
     val cmdNackLast = RegInit(False)
@@ -116,8 +116,8 @@ object I2cAutoMaster {
     cmd.trigger  := cmdTrigger
 
     // BYTE_COUNT / P2_BYTE_COUNT
-    val byteCount = Reg(UInt(8 bits)) init(0)
-    val p2ByteCount = Reg(UInt(8 bits)) init(0)
+    val byteCount = RegInit(U(0, 8 bits))
+    val p2ByteCount = RegInit(U(0, 8 bits))
     factory.write(byteCount, 0x04)
     factory.write(p2ByteCount, 0x0C)
     cmd.byteCount := byteCount
@@ -126,7 +126,7 @@ object I2cAutoMaster {
     // CMD_P2 (0x08): optional phase-2 address {valid[addrW], p2Addr[addrW-1:0]}.
     // Separate register (not part of the CMD word) so the packed CMD layout is
     // unchanged; writing it does NOT trigger a transfer.
-    val cmdP2Addr      = Reg(Bits(addrW bits)) init(0)
+    val cmdP2Addr      = RegInit(B(0, addrW bits))
     val cmdP2AddrValid = RegInit(False)
     factory.write(cmdP2Addr, 0x08, 0)
     factory.write(cmdP2AddrValid, 0x08, addrW)
@@ -134,7 +134,7 @@ object I2cAutoMaster {
     cmd.p2AddrValid := cmdP2AddrValid
 
     // TX_DATA (0x10): push one byte into the TX FIFO
-    val txData = Reg(Bits(8 bits)) init(0)
+    val txData = RegInit(B(0, 8 bits))
     val txPush = RegInit(False)
     factory.write(txData, 0x10)
     txPush := False
@@ -177,11 +177,11 @@ object I2cAutoMaster {
     intr.clr := intClr
 
     // Timing configuration
-    val sampDiv = Reg(UInt(cfg.sampDiv.getWidth bits)) init(0)
-    val timeout = Reg(UInt(TIMEOUT_W bits)) init(0)
-    val tLow    = Reg(UInt(cfg.tLow.getWidth bits)) init(DEFAULT_SEG)
-    val tHigh   = Reg(UInt(cfg.tHigh.getWidth bits)) init(DEFAULT_SEG)
-    val tBuf    = Reg(UInt(cfg.tBuf.getWidth bits)) init(DEFAULT_SEG)
+    val sampDiv = RegInit(U(0, cfg.sampDiv.getWidth bits))
+    val timeout = RegInit(U(0, TIMEOUT_W bits))
+    val tLow    = RegInit(U(DEFAULT_SEG, cfg.tLow.getWidth bits))
+    val tHigh   = RegInit(U(DEFAULT_SEG, cfg.tHigh.getWidth bits))
+    val tBuf    = RegInit(U(DEFAULT_SEG, cfg.tBuf.getWidth bits))
     factory.write(sampDiv, 0x28)
     factory.write(timeout, 0x2C)
     factory.write(tLow, 0x30)
