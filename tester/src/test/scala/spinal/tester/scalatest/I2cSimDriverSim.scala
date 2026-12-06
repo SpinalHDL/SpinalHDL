@@ -237,6 +237,9 @@ class I2cSimDriverSim extends AnyFunSuite {
   // =================================================================
 
   test("I2cSimDriver: write frame to I2cAutoSlave (S, addr, data, ACK, P)") {
+    // UM10204 sec. 3.1.1 wired-AND: devices only release or pull SDA/SCL Low;
+    // the open-drain interconnect below models that, so simultaneous drives
+    // are observable as wire-level contention.
     runSlave { (dut, driver, _) =>
       import I2cSimEvent._
       val cd = dut.clockDomain
@@ -292,6 +295,9 @@ class I2cSimDriverSim extends AnyFunSuite {
   // =================================================================
 
   test("I2cSimDriver: Repeated-START composite (write phase, Sr, read phase)") {
+    // UM10204 sec. 3.1.10: on S/Sr a device must reset its bus logic and
+    // anticipate a new slave address - the Sr here re-addresses before the
+    // read phase.
     runSlave { (dut, driver, _) =>
       import I2cSimEvent._
       val cd = dut.clockDomain

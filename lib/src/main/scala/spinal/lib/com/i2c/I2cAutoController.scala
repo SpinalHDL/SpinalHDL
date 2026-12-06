@@ -252,7 +252,8 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
   io.status.errCode := status.errCode
   io.status.aborted := status.aborted
 
-  // === External-bus occupancy tracker (§3.1.10 UM10204) ===
+  // === External-bus occupancy tracker (UM10204 §3.1.8: "A master may start a
+  // transfer only if the bus is free") ===
   // A master must not initiate a START while the bus is busy. Track external
   // occupancy with a 2D (SCL,SDA) quadrant state machine on the raw 2FF-synced
   // wires (ticket 03 / F-M6): both wires are sampled on the SAME edge, so the
@@ -799,7 +800,7 @@ class I2cAutoController(c: I2cAutoController.Config) extends Component {
       // wins: abort > timeout > arbitration-loss (both errCode and goto take
       // the last write). That ordering is intentional: a local abort request
       // must outrank external bus events.
-      // Arbitration loss (UM10204 §3.1.10): we placed a '1' on SDA (sdaEn
+      // Arbitration loss (UM10204 §3.1.8): we placed a '1' on SDA (sdaEn
       // && sdaDrive => this controller drives the released/High level for a
       // bit it owns) yet the bus reads Low — another master pulled it down.
       // Judged only in the SCL-High sampling window (sclFilt) to skip

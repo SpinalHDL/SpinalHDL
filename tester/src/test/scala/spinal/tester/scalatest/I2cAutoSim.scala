@@ -586,6 +586,9 @@ class I2cAutoSim extends AnyFunSuite {
 
 
   test("I2cAuto: basic write 3 bytes") {
+    // UM10204 sec. 3.1.5 (8 bits/byte, MSB first) + Fig 11 write frame shape;
+    // SDA changes only while SCL is Low, so the AC setup tSU;DAT is met by
+    // construction at tick granularity (ns-level sizing is firmware-owned).
     runSim { dut =>
       val cd = dut.clockDomain
       cd.waitActiveEdge(5)
@@ -663,6 +666,7 @@ class I2cAutoSim extends AnyFunSuite {
   }
 
   test("I2cAuto: basic read 3 bytes") {
+    // UM10204 sec. 3.1.10 Fig 12 read frame shape (SLA+R, data, NACK before P).
     runSim { dut =>
       val cd = dut.clockDomain
 
@@ -1355,6 +1359,8 @@ class I2cAutoSim extends AnyFunSuite {
   }
 
   test("I2cAuto: SCL stretching pauses master") {
+    // UM10204 sec. 3.1.9: a slave holds SCL Low; the master must wait for the
+    // line to be released High before continuing.
     runSim { dut =>
       val cd = dut.clockDomain
 
@@ -2305,8 +2311,9 @@ class I2cAutoSim extends AnyFunSuite {
 
   test("I2cAuto: 7-bit master writing reserved 0x7C is NACKed by 10-bit slave") {
     // A 7-bit master writing address 0x7C puts 1111 1000 on the wire - the
-    // reserved 11111 prefix that 10-bit slaves must NOT respond to
-    // (UM10204 sec. 3.1.11). Observed through an INDEPENDENT encoder: the
+    // reserved 11111 prefix that devices must NOT respond to
+    // (UM10204 sec. 3.1.12 / Table 3; the 11110 header form is sec. 3.1.11).
+    // Observed through an INDEPENDENT encoder: the
     // 7-bit master has no notion of 10-bit prefixes at all.
     runSimWithCfg(TestTopCfg(slaveSupport10bit = Some(true))) { dut =>
       val cd = dut.clockDomain
