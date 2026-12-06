@@ -86,9 +86,13 @@ class I2cAutoAxiLiteSim extends AnyFunSuite {
     (b(0) & 0xFF) | ((b(1) & 0xFF) << 8) | ((b(2) & 0xFF) << 16) | ((b(3) & 0xFF) << 24)
   }
 
+  // Pinned SpinalSim seed: event scheduling is seed-dependent; a fixed seed
+  // makes every failure replayable (skill: doSim(name, seed)).
+  val SIM_SEED = 10101010
+
   def runSim(body: (Top, AxiLite4Master, AxiLite4Master) => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new Top).doSim { dut =>
+      .compile(new Top).doSim("I2cAutoAxiLiteSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
         body(dut, AxiLite4Master(dut.io.axilMaster, cd), AxiLite4Master(dut.io.axilSlave, cd))

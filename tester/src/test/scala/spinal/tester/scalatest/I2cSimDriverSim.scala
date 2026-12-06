@@ -24,6 +24,9 @@ import org.scalatest.funsuite.AnyFunSuite
   * bus.
   */
 class I2cSimDriverSim extends AnyFunSuite {
+  // Pinned SpinalSim seed: event scheduling is seed-dependent; a fixed seed
+  // makes every failure replayable (skill: doSim(name, seed)).
+  val SIM_SEED = 51515151
 
   // The two simulated wires of a topology (created in the sim body, where
   // the sim context is live; DUT pins attach to them there as well).
@@ -105,12 +108,15 @@ class I2cSimDriverSim extends AnyFunSuite {
     while (bus.rsp.valid.toBoolean && c < 100) { cd.waitActiveEdge(); c += 1 }
     assert(c < 100, s"bmbWrite: rsp never drained (addr=0x${addr.toHexString})")
     bus.rsp.ready #= false
-    bus.cmd.valid   #= true
+    // cmd.valid driven LAST: the sim thread drains the per-pin command buffer
+    // on its own schedule; with valid first, an edge could fire the command
+    // while cmd.data is still X (GAP6 flake root cause, I2cAutoSim).
     bus.cmd.opcode  #= 1   // Bmb WRITE
     bus.cmd.address #= addr
     bus.cmd.length  #= 0
     bus.cmd.data    #= data
     bus.cmd.mask    #= 0xF
+    bus.cmd.valid   #= true
     // Hold cmd.valid until the regmap's rsp register latches it (the load is
     // one DUT edge after the fire edge). rsp.ready stays Low while holding,
     // so cmd_ready drops with the latched rsp and the command fires exactly
@@ -190,7 +196,7 @@ class I2cSimDriverSim extends AnyFunSuite {
   // ---- run helpers: compile + wire the DUT into the simulated interconnects ----
   def runSlave(body: (TopSlave, I2cSimDriver, SimBus) => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TopSlave()).doSim { dut =>
+      .compile(new TopSlave()).doSim("I2cSimDriverSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
         initBmb(dut.slaveRegBus)
@@ -208,7 +214,7 @@ class I2cSimDriverSim extends AnyFunSuite {
 
   def runMaster(body: (TopMaster, I2cSimDriver, SimBus) => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TopMaster()).doSim { dut =>
+      .compile(new TopMaster()).doSim("I2cSimDriverSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
         initBmb(dut.masterRegBus)

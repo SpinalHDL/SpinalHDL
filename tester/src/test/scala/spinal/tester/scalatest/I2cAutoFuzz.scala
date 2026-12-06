@@ -18,6 +18,9 @@ import scala.util.Random
   * software access.
   */
 class I2cAutoFuzz extends AnyFunSuite {
+  // Pinned SpinalSim seed: event scheduling is seed-dependent; a fixed seed
+  // makes every failure replayable (skill: doSim(name, seed)).
+  val SIM_SEED = 42424242
 
   class FuzzTop(support10bit: Boolean = false) extends Component {
     // Master CMD register layout is {nackLast, phase2, rw, addr[addrW-1:0]};
@@ -120,17 +123,38 @@ class I2cAutoFuzz extends AnyFunSuite {
     bus.rsp.opcode.simPublic(); bus.rsp.data.simPublic()
   }
 
+  // Helper: drive every Bmb pin Low once at sim start. Verilator (x-assign
+  // unique) does not guarantee undriven top-level input pins start Low; a
+  // born-High cmd.valid fires phantom writes with X-pattern data every edge
+  // until first driven (root cause of the GAP6 flake, seed 1881676121).
+  def initBmb(bus: Bmb): Unit = {
+    bus.cmd.valid #= false
+    bus.cmd.opcode #= 0
+    bus.cmd.address #= 0
+    bus.cmd.length #= 0
+    bus.cmd.data #= 0
+    bus.cmd.mask #= 0
+    bus.rsp.ready #= false
+  }
+
+  def initBmbAll(dut: FuzzTop): Unit = {
+    initBmb(dut.masterRegBus); initBmb(dut.slaveRegBus)
+  }
+
   // Helper: full Bmb register read (handshake-complete), returns rsp.data.
   // Pops the master RX FIFO through its FUNCTIONAL interface (RX_DATA 0x14,
   // pop-on-read) instead of forcing internal nodes: the returned word is the
   // pre-pop head {valid[8], data[7:0]}, registered one cycle after the read
   // fires, while the pop itself happens on the accepted-read cycle.
   def bmbRead(bus: Bmb, addr: Int, cd: ClockDomain): Int = {
-    bus.cmd.valid   #= true
+    // cmd.valid driven LAST: the sim thread drains the per-pin command buffer
+    // on its own schedule; with valid first, an edge could fire the command
+    // while other fields are still X (GAP6 flake root cause).
     bus.cmd.opcode  #= 0   // Bmb READ
     bus.cmd.address #= addr
     bus.cmd.length  #= 0
     bus.rsp.ready   #= true
+    bus.cmd.valid   #= true
     cd.waitActiveEdge()
     var c = 0
     while (!bus.cmd.ready.toBoolean && c < 100) { cd.waitActiveEdge(); c += 1 }
@@ -145,13 +169,14 @@ class I2cAutoFuzz extends AnyFunSuite {
 
   // Helper: full Bmb register write (handshake-complete)
   def bmbWrite(bus: Bmb, addr: Int, data: Int, cd: ClockDomain): Unit = {
-    bus.cmd.valid   #= true
+    // cmd.valid driven LAST, same race as bmbRead (see there).
     bus.cmd.opcode  #= 1   // Bmb WRITE
     bus.cmd.address #= addr
     bus.cmd.length  #= 0
     bus.cmd.data    #= data
     bus.cmd.mask    #= 0xF
     bus.rsp.ready   #= true
+    bus.cmd.valid   #= true
     cd.waitActiveEdge()
     var c = 0
     while (!bus.cmd.ready.toBoolean && c < 100) { cd.waitActiveEdge(); c += 1 }
@@ -205,9 +230,10 @@ class I2cAutoFuzz extends AnyFunSuite {
     var failures = 0
 
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new FuzzTop()).doSim { dut =>
+      .compile(new FuzzTop()).doSim("I2cAutoFuzz", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       cfgTiming(cd, dut)
       regWrite(dut, isMaster = false, addr = 0x00, data = ((1 << 7) | 0x28))
@@ -263,9 +289,10 @@ class I2cAutoFuzz extends AnyFunSuite {
     var failures = 0
 
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new FuzzTop()).doSim { dut =>
+      .compile(new FuzzTop()).doSim("I2cAutoFuzz", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       cfgTiming(cd, dut)
       regWrite(dut, isMaster = false, addr = 0x00, data = ((1 << 7) | 0x28))
@@ -326,9 +353,10 @@ class I2cAutoFuzz extends AnyFunSuite {
     var failures = 0
 
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new FuzzTop()).doSim { dut =>
+      .compile(new FuzzTop()).doSim("I2cAutoFuzz", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       cfgTiming(cd, dut)
       regWrite(dut, isMaster = false, addr = 0x00, data = ((1 << 7) | 0x28))
@@ -412,9 +440,10 @@ class I2cAutoFuzz extends AnyFunSuite {
     var failures = 0
 
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new FuzzTop()).doSim { dut =>
+      .compile(new FuzzTop()).doSim("I2cAutoFuzz", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       cfgTiming(cd, dut)
       regWrite(dut, isMaster = false, addr = 0x00, data = ((1 << 7) | 0x28))
@@ -489,9 +518,10 @@ class I2cAutoFuzz extends AnyFunSuite {
     var failures = 0
 
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new FuzzTop()).doSim { dut =>
+      .compile(new FuzzTop()).doSim("I2cAutoFuzz", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       cfgTiming(cd, dut)
       regWrite(dut, isMaster = false, addr = 0x00, data = ((1 << 7) | 0x28))
@@ -544,9 +574,10 @@ class I2cAutoFuzz extends AnyFunSuite {
     var failures = 0
 
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new FuzzTop(support10bit = true)).doSim { dut =>
+      .compile(new FuzzTop(support10bit = true)).doSim("I2cAutoFuzz", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       cfgTiming(cd, dut)
       // 10-bit address 0x1BC: ADDR register is {matchEn[10], addr[9:0]}

@@ -374,10 +374,15 @@ class I2cAutoSim extends AnyFunSuite {
       // SINGLE SHOT: assert both CMD valids for exactly one cycle. Both fire on
       // the same cycle (phase-aligned START -> deterministic first divergent bit)
       // and only once (clearing valid kills any re-fire while ready stays High).
-      busA.cmd.valid #= true; busA.cmd.opcode #= 1; busA.cmd.address #= 0x00; busA.cmd.length #= 0
+      // Drive every non-valid field first, cmd.valid LAST: the sim thread drains
+      // the per-pin command buffer on its own schedule, so the DUT may fire on an
+      // edge with a partially driven command; with valid Low, nothing can fire
+      // (root cause of the 1881676121 GAP6 flake: valid High + data still X).
+      busA.cmd.opcode #= 1; busA.cmd.address #= 0x00; busA.cmd.length #= 0
       busA.cmd.data #= dataA; busA.cmd.mask #= 0xF
-      busB.cmd.valid #= true; busB.cmd.opcode #= 1; busB.cmd.address #= 0x00; busB.cmd.length #= 0
+      busB.cmd.opcode #= 1; busB.cmd.address #= 0x00; busB.cmd.length #= 0
       busB.cmd.data #= dataB; busB.cmd.mask #= 0xF
+      busA.cmd.valid #= true; busB.cmd.valid #= true
       clockDomain.waitActiveEdge()
       busA.cmd.valid #= false; busB.cmd.valid #= false
       // Drain both responses.
@@ -390,11 +395,18 @@ class I2cAutoSim extends AnyFunSuite {
     }
   }
 
+  // Pinned SpinalSim seed: event scheduling is seed-dependent, so a fixed
+  // seed makes every failure replayable (skill: doSim(name, seed)).
+  // 1881676121 is the seed that flaked "GAP6 control" once - kept as the
+  // regression pin so that failure can never reappear silently.
+  val SIM_SEED = 1881676121
+
   def runSim(body: TestTop => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTop()).doSim { dut =>
+      .compile(new TestTop()).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         body(dut)
       }
   }
@@ -403,9 +415,10 @@ class I2cAutoSim extends AnyFunSuite {
   // need e.g. a deeper slave RAM than the default 64).
   def runSimWithCfg(cfg: TestTopCfg)(body: TestTop => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTop(cfg)).doSim { dut =>
+      .compile(new TestTop(cfg)).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         body(dut)
       }
   }
@@ -447,15 +460,46 @@ class I2cAutoSim extends AnyFunSuite {
     bus.rsp.opcode.simPublic(); bus.rsp.data.simPublic()
   }
 
+  // Helper: drive every Bmb pin Low once at sim start. Verilator (x-assign
+  // unique) does not guarantee undriven top-level input pins start Low; a
+  // born-High cmd.valid fires phantom writes with X-pattern data every edge
+  // until first driven (observed in I2cSimDriverSim: X pattern latched into the
+  // slave ADDR register -> spurious NACK, flaky under one seed only).
+  def initBmb(bus: Bmb): Unit = {
+    bus.cmd.valid #= false
+    bus.cmd.opcode #= 0
+    bus.cmd.address #= 0
+    bus.cmd.length #= 0
+    bus.cmd.data #= 0
+    bus.cmd.mask #= 0
+    bus.rsp.ready #= false
+  }
+
+  def initBmbAll(dut: TestTop): Unit = {
+    initBmb(dut.masterRegBus); initBmb(dut.slaveRegBus)
+  }
+
+  def initBmbAll(dut: TestTopDualSlave): Unit = {
+    initBmb(dut.masterRegBus); initBmb(dut.slaveARegBus); initBmb(dut.slaveBRegBus)
+  }
+
+  def initBmbAll(dut: TestTopDualMaster): Unit = {
+    initBmb(dut.masterARegBus); initBmb(dut.masterBRegBus)
+    initBmb(dut.slaveARegBus); initBmb(dut.slaveBRegBus)
+  }
+
   // Helper: full Bmb register write (handshake-complete, full-word mask)
   def bmbWrite(bus: Bmb, addr: Int, data: Int, cd: ClockDomain): Unit = {
-    bus.cmd.valid   #= true
+    // cmd.valid is driven LAST: the sim thread drains the per-pin command
+    // buffer on its own schedule, so with valid first an edge could fire the
+    // command while cmd.data is still X (GAP6 flake root cause, seed 1881676121).
     bus.cmd.opcode  #= 1   // Bmb WRITE
     bus.cmd.address #= addr
     bus.cmd.length  #= 0
     bus.cmd.data    #= data
     bus.cmd.mask    #= 0xF  // enable all 4 byte lanes of the 32-bit word
     bus.rsp.ready   #= true
+    bus.cmd.valid   #= true
     cd.waitActiveEdge()
     var c = 0
     while (!bus.cmd.ready.toBoolean && c < 100) { cd.waitActiveEdge(); c += 1 }
@@ -470,11 +514,12 @@ class I2cAutoSim extends AnyFunSuite {
 
   // Helper: full Bmb register read (handshake-complete), returns rsp.data
   def bmbRead(bus: Bmb, addr: Int, cd: ClockDomain): Int = {
-    bus.cmd.valid   #= true
+    // cmd.valid driven LAST, same race as bmbWrite (see there).
     bus.cmd.opcode  #= 0   // Bmb READ
     bus.cmd.address #= addr
     bus.cmd.length  #= 0
     bus.rsp.ready   #= true
+    bus.cmd.valid   #= true
     cd.waitActiveEdge()
     var c = 0
     while (!bus.cmd.ready.toBoolean && c < 100) { cd.waitActiveEdge(); c += 1 }
@@ -1210,9 +1255,10 @@ class I2cAutoSim extends AnyFunSuite {
 
   test("I2cAuto: multi-slave bus - non-addressed slave stays silent") {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave()).doSim { dut =>
+      .compile(new TestTopDualSlave()).doSim("I2cAutoSim", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       // Configure master
       dut.cfgMasterTiming()
@@ -1573,9 +1619,10 @@ class I2cAutoSim extends AnyFunSuite {
 
   test("I2cAuto: composite write+read on multi-slave bus - non-addressed slave stays silent") {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave()).doSim { dut =>
+      .compile(new TestTopDualSlave()).doSim("I2cAutoSim", SIM_SEED) { dut =>
       val cd = dut.clockDomain
       cd.forkStimulus(10 ns)
+      initBmbAll(dut)
 
       dut.cfgMasterTiming()
       bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)
@@ -1684,9 +1731,10 @@ class I2cAutoSim extends AnyFunSuite {
 
   def runSim10bit(body: TestTop => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTop(TestTopCfg(support10bit = true))).doSim { dut =>
+      .compile(new TestTop(TestTopCfg(support10bit = true))).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         body(dut)
       }
   }
@@ -2111,9 +2159,10 @@ class I2cAutoSim extends AnyFunSuite {
 
   test("I2cAuto 10-bit dual slave: write A, B silent despite shared low byte") {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim { dut =>
+      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         dut.cfgMasterTiming()
         // A = 0x345 (upper 11), B = 0x145 (upper 01): SAME low byte 0x45.
         // Under the pre-F1 bug (byte0 ACKed on 11110 prefix alone) B would
@@ -2161,9 +2210,10 @@ class I2cAutoSim extends AnyFunSuite {
 
   test("I2cAuto 10-bit dual slave: read A, B must never drive SDA Low") {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim { dut =>
+      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         dut.cfgMasterTiming()
         bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)
         bmbWrite(dut.slaveARegBus, 0x00, (1 << 10) | 0x345, cd)
@@ -2211,9 +2261,10 @@ class I2cAutoSim extends AnyFunSuite {
 
   test("I2cAuto 10-bit dual slave: write B, A silent despite shared low byte") {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim { dut =>
+      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         dut.cfgMasterTiming()
         bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)
         bmbWrite(dut.slaveARegBus, 0x00, (1 << 10) | 0x345, cd)
@@ -2387,9 +2438,10 @@ class I2cAutoSim extends AnyFunSuite {
     // Pre-F3, phase 2 re-sent the phase-1 address, so B could never be the
     // continuation target.
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave()).doSim { dut =>
+      .compile(new TestTopDualSlave()).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         dut.cfgMasterTiming()
         bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)
         bmbWrite(dut.slaveARegBus, 0x00, (1 << 7) | 0x28, cd)
@@ -2430,9 +2482,10 @@ class I2cAutoSim extends AnyFunSuite {
     // (legacy behaviour preserved for existing firmware). Composite is
     // write 0xAA to A, Sr, read 1 byte back from A (rw flipped) -> A.RAM[1].
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualSlave()).doSim { dut =>
+      .compile(new TestTopDualSlave()).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         dut.cfgMasterTiming()
         bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)
         bmbWrite(dut.slaveARegBus, 0x00, (1 << 7) | 0x28, cd)
@@ -2473,9 +2526,10 @@ class I2cAutoSim extends AnyFunSuite {
   // =====================================================================
   def runSimDualMaster(body: TestTopDualMaster => Unit): Unit = {
     SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
-      .compile(new TestTopDualMaster()).doSim { dut =>
+      .compile(new TestTopDualMaster()).doSim("I2cAutoSim", SIM_SEED) { dut =>
         val cd = dut.clockDomain
         cd.forkStimulus(10 ns)
+        initBmbAll(dut)
         body(dut)
       }
   }
