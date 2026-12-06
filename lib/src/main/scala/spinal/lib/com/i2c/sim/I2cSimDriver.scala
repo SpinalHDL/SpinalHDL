@@ -366,6 +366,7 @@ class I2cSimDriver(
       }
   }
 
+  // fork-allow: queue-driven long-lived feed engine; multi-step timed frame ops cannot be expressed with per-cycle callbacks (skill tier 5)
   private val engine = fork {
     while (true) {
       while (feed.isEmpty) sleep(10 ns)
