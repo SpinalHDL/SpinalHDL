@@ -892,11 +892,15 @@ class I2cWireConditioner(
   sampWinSize: Int,
   sampDivWidth: Int
 ) extends Area {
-  val sclSync = BufferCC(sclRaw, 2)
-  val sdaSync = BufferCC(sdaRaw, 2)
+  // Explicit idle-High init: plain BufferCC leaves its sync stages
+  // uninitialized; Verilator resolves uninitialized state to a per-signal
+  // X-assign constant (--x-assign unique), so the first filter window could
+  // hold garbage and emit a spurious START/STOP at t=0.
+  val sclSync = BufferCC(sclRaw, True, 2)
+  val sdaSync = BufferCC(sdaRaw, True, 2)
 
   val timer = new Area {
-    val counter = Reg(UInt(sampDivWidth bits)) init(0)
+    val counter = RegInit(U(0, sampDivWidth bits))
     val tick    = counter === U(0)
     counter := Mux(tick, sampDiv, counter - U(1))
   }
