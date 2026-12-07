@@ -76,7 +76,8 @@ object I2cAutoSlave {
     import io._
     val factory  = new BusSlaveFactoryAddressWrapper(busCtrl, baseAddress)
     val addrW    = cfg.slaveAddr.getWidth
-    val ramAddrW = cfg.ptrVal.getWidth
+    val fwAddrW  = cfg.ptrVal.getWidth   // bus-address width (Config.fwAddrW); NOT the slot
+                                         // index width log2Up(ramDepth) used inside the core
 
     // ADDR (0x00): {matchEn[addrW], addr[addrW-1:0]}
     val addrReg    = RegInit(B(0, addrW bits))
@@ -89,7 +90,7 @@ object I2cAutoSlave {
     cfg.addrMatchEn := matchEnReg
 
     // PTR (0x04): value + one-cycle load pulse; live readback from the core
-    val ptrVal  = RegInit(U(0, ramAddrW bits))
+    val ptrVal  = RegInit(U(0, fwAddrW bits))
     val ptrLoad = RegInit(False)
     factory.write(ptrVal, 0x04)
     ptrLoad := False
@@ -99,11 +100,11 @@ object I2cAutoSlave {
     factory.read(status.ptr, 0x04)
 
     // RAM_IND (0x08): value + one-cycle write pulse
-    val ramWrAddr  = RegInit(U(0, ramAddrW bits))
+    val ramWrAddr  = RegInit(U(0, fwAddrW bits))
     val ramWrData  = RegInit(B(0, 8 bits))
     val ramWrValid = RegInit(False)
     factory.write(ramWrAddr, 0x08, 0)
-    factory.write(ramWrData, 0x08, ramAddrW)
+    factory.write(ramWrData, 0x08, fwAddrW)
     ramWrValid := False
     factory.onWrite(0x08) { ramWrValid := True }
     cfg.ramWrAddr  := ramWrAddr
