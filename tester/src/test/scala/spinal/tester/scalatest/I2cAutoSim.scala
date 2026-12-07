@@ -19,13 +19,18 @@ import org.scalatest.funsuite.AnyFunSuite
   * when a suite needs them.
   */
 object I2cRegMap {
+  // Bounds are a copy of what driveFrom maps; tools/check-regmap-sync.py compares them
+  // against the RTL, so change both together.
+  val MASTER_MAX = 0x40   // STATUS_FIFO_LEVEL (I2cAutoMaster.driveFrom)
+  val SLAVE_MAX  = 0x24   // STRETCH_REQ      (I2cAutoSlave.driveFrom)
+
   private def check(bus: String, max: Int, addr: Int): Unit =
     if (addr < 0 || addr > max || (addr & 3) != 0)
       throw new AssertionError(
         s"I2C $bus register access at unmapped offset 0x${addr.toHexString} (legal 0x00..0x${max.toHexString}, word-aligned)")
 
-  def master(addr: Int): Unit = check("master", 0x40, addr)
-  def slave(addr: Int): Unit  = check("slave", 0x24, addr)
+  def master(addr: Int): Unit = check("master", MASTER_MAX, addr)
+  def slave(addr: Int): Unit  = check("slave", SLAVE_MAX, addr)
 }
 
 /**
