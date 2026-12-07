@@ -192,6 +192,9 @@ class I2cAutoFuzz extends AnyFunSuite {
   // Helper: write a register via the Bmb register bus
   def regWrite(dut: FuzzTop, isMaster: Boolean, addr: Int, data: Int): Unit = {
     val cd = dut.clockDomain
+    // Offset whitelist per bus (see I2cRegMap in I2cAutoSim.scala): an unmapped Bmb
+    // write is a silent no-op in RTL, which reads as a hung transfer.
+    if (isMaster) I2cRegMap.master(addr) else I2cRegMap.slave(addr)
     bmbWrite(if (isMaster) dut.masterRegBus else dut.slaveRegBus, addr, data, cd)
   }
 

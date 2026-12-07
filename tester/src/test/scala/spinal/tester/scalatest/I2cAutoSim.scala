@@ -9,6 +9,26 @@ import spinal.lib.com.i2c._
 import org.scalatest.funsuite.AnyFunSuite
 
 /**
+  * Legal register offsets per controller, from the driveFrom maps (I2cAutoMaster.scala
+  * 0x00..0x40, I2cAutoSlave.scala 0x00..0x24, 4-byte words). A Bmb write to an unmapped
+  * word is accepted by the bus and changes nothing in RTL, so a typo'd offset or a master
+  * offset written on the slave bus shows up as a stuck FSM, not as a config bug. The named
+  * register helpers call this on every address so that class of mistake goes red at the write.
+  *
+  * shortcut: raw bmbWrite(dut.<x>RegBus, 0x…, cd) call sites stay unguarded; wrap them per bus
+  * when a suite needs them.
+  */
+object I2cRegMap {
+  private def check(bus: String, max: Int, addr: Int): Unit =
+    if (addr < 0 || addr > max || (addr & 3) != 0)
+      throw new AssertionError(
+        s"I2C $bus register access at unmapped offset 0x${addr.toHexString} (legal 0x00..0x${max.toHexString}, word-aligned)")
+
+  def master(addr: Int): Unit = check("master", 0x40, addr)
+  def slave(addr: Int): Unit  = check("slave", 0x24, addr)
+}
+
+/**
   * SpinalSim testbench for I2cAutoMaster + I2cAutoSlave.
   *
   * Connects master and slave via simulated open-drain interconnect
@@ -183,8 +203,8 @@ class I2cAutoSim extends AnyFunSuite {
     // ---- Firmware-facing register helpers (exercise the real register path) ----
     def addrW: Int = if (cfg.support10bit) 10 else 7
 
-    def regWriteMaster(addr: Int, data: Int): Unit = bmbWrite(masterRegBus, addr, data, clockDomain)
-    def regWriteSlave(addr: Int, data: Int): Unit  = bmbWrite(slaveRegBus, addr, data, clockDomain)
+    def regWriteMaster(addr: Int, data: Int): Unit = { I2cRegMap.master(addr); bmbWrite(masterRegBus, addr, data, clockDomain) }
+    def regWriteSlave(addr: Int, data: Int): Unit  = { I2cRegMap.slave(addr); bmbWrite(slaveRegBus, addr, data, clockDomain) }
 
     def cfgMasterTiming(): Unit = {
       regWriteMaster(0x28, 1)   // CFG_SAMPDIV
@@ -265,7 +285,7 @@ class I2cAutoSim extends AnyFunSuite {
     // ---- Firmware-facing register helpers (7-bit address mode) ----
     def addrW: Int = 7
 
-    def regWriteMaster(addr: Int, data: Int): Unit = bmbWrite(masterRegBus, addr, data, clockDomain)
+    def regWriteMaster(addr: Int, data: Int): Unit = { I2cRegMap.master(addr); bmbWrite(masterRegBus, addr, data, clockDomain) }
 
     def cfgMasterTiming(): Unit = {
       regWriteMaster(0x28, 1)   // CFG_SAMPDIV
@@ -345,6 +365,7 @@ class I2cAutoSim extends AnyFunSuite {
     def addrW: Int = 7
 
     def cfgMaster(bus: Bmb): Unit = {
+      I2cRegMap.master(0x28)
       bmbWrite(bus, 0x28, 1, clockDomain)   // CFG_SAMPDIV
       bmbWrite(bus, 0x30, 20, clockDomain)  // CFG_TLOW
       bmbWrite(bus, 0x34, 20, clockDomain)  // CFG_THIGH
@@ -357,6 +378,7 @@ class I2cAutoSim extends AnyFunSuite {
     }
 
     def cfgSlave(bus: Bmb, addr: Int): Unit = {
+      I2cRegMap.slave(0x00)
       bmbWrite(bus, 0x00, (1 << addrW) | addr, clockDomain)  // matchEn=1, 7-bit addr
     }
 
@@ -552,6 +574,7 @@ class I2cAutoSim extends AnyFunSuite {
   // Helper: write a register via the Bmb register bus
   def regWrite(dut: TestTop, isMaster: Boolean, addr: Int, data: Int): Unit = {
     val cd = dut.clockDomain
+    if (isMaster) I2cRegMap.master(addr) else I2cRegMap.slave(addr)
     bmbWrite(if (isMaster) dut.masterRegBus else dut.slaveRegBus, addr, data, cd)
   }
 

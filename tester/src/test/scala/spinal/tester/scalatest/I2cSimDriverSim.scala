@@ -140,19 +140,21 @@ class I2cSimDriverSim extends AnyFunSuite {
 
   // ---- DUT configuration helpers (real firmware register paths) ----
   def cfgSlave(bus: Bmb, cd: ClockDomain, addr: Int): Unit = {
+    I2cRegMap.slave(0x1C)
     bmbWrite(bus, 0x1C, 1, cd)                      // CFG_SAMPDIV
     bmbWrite(bus, 0x00, (1 << 7) | addr, cd)        // ADDR: matchEn + 7-bit address
     bmbWrite(bus, 0x04, 0, cd)                      // PTR = 0
   }
 
   def cfgMaster(bus: Bmb, cd: ClockDomain): Unit = {
+    I2cRegMap.master(0x28)
     bmbWrite(bus, 0x28, 1, cd)                      // CFG_SAMPDIV
     bmbWrite(bus, 0x30, 20, cd)                     // CFG_TLOW  (20 cyc x 10 ns = 200 ns)
     bmbWrite(bus, 0x34, 20, cd)                     // CFG_THIGH
     bmbWrite(bus, 0x38, 20, cd)                     // CFG_TBUF
   }
 
-  def pushTx(bus: Bmb, cd: ClockDomain, data: Int): Unit = bmbWrite(bus, 0x10, data, cd)
+  def pushTx(bus: Bmb, cd: ClockDomain, data: Int): Unit = { I2cRegMap.master(0x10); bmbWrite(bus, 0x10, data, cd) }
 
   def issueCmd(bus: Bmb, cd: ClockDomain, addr: Int, byteCount: Int): Unit = {
     bmbWrite(bus, 0x04, byteCount, cd)              // BYTE_COUNT

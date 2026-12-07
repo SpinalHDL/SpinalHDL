@@ -100,6 +100,7 @@ class I2cAutoAxiLiteSim extends AnyFunSuite {
   }
 
   def cfgTiming(m: AxiLite4Master): Unit = {
+    I2cRegMap.master(0x28)
     axiWrite(m, 0x28, 1)    // CFG_SAMPDIV
     axiWrite(m, 0x30, 20)   // CFG_TLOW
     axiWrite(m, 0x34, 20)   // CFG_THIGH
@@ -107,6 +108,7 @@ class I2cAutoAxiLiteSim extends AnyFunSuite {
   }
 
   def cfgSlave(s: AxiLite4Master, addr: Int, matchEn: Boolean = true): Unit = {
+    I2cRegMap.slave(0x1C)
     axiWrite(s, 0x1C, 1)                    // CFG_SAMPDIV
     axiWrite(s, 0x00, (if (matchEn) 1 else 0) << 7 | addr)  // ADDR + matchEn
     axiWrite(s, 0x04, 0)                    // PTR = 0
@@ -114,12 +116,13 @@ class I2cAutoAxiLiteSim extends AnyFunSuite {
 
   /** Pack and write CMD: {nackLast(reserved), phase2, rw, addr}. */
   def issueCmd(m: AxiLite4Master, addr: Int, rw: Boolean, byteCount: Int): Unit = {
+    I2cRegMap.master(0x04)
     axiWrite(m, 0x04, byteCount)            // BYTE_COUNT
     axiWrite(m, 0x0C, 0)                    // P2_BYTE_COUNT
     axiWrite(m, 0x00, (if (rw) 1 else 0) << 7 | addr)  // CMD write strobe = trigger
   }
 
-  def pushTx(m: AxiLite4Master, data: Int): Unit = axiWrite(m, 0x10, data)
+  def pushTx(m: AxiLite4Master, data: Int): Unit = { I2cRegMap.master(0x10); axiWrite(m, 0x10, data) }
 
   def waitForIdle(dut: Top, maxCycles: Int = 200000): Unit = {
     val cd = dut.clockDomain
