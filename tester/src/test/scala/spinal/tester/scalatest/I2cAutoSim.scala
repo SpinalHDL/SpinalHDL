@@ -228,6 +228,15 @@ class I2cAutoSim extends AnyFunSuite {
     slaveA.io.i2c.sda.write := sdaAnd
     slaveB.io.i2c.sda.write := sdaAnd
 
+    // Wire-level observation: START/STOP + SCL rising-edge counter, so address ACK slots can be
+    // located by clock index (A1 = rise 9, A2 = rise 18 after START) without reading DUT internals.
+    val wireProbe = new I2cWireProbe(master.io.i2c.scl.write, sdaAnd)
+    wireProbe.startCnt.simPublic()
+    wireProbe.stopCnt.simPublic()
+    val sclRiseCnt = Reg(UInt(16 bits)) init(0)
+    sclRiseCnt.simPublic()
+    when(wireProbe.sclRising) { sclRiseCnt := sclRiseCnt + U(1) }
+
     // Publish internals for white-box probes (kept out of the library RTL);
     // covers both slaves' sdaOut taps along with the rest of the set.
     pubMaster(master); pubSlave(slaveA); pubSlave(slaveB)
@@ -2883,4 +2892,155 @@ class I2cAutoSim extends AnyFunSuite {
       assertWireClean(dut, expectStarts = 2, expectStops = 1)
     }
   }
+
+  // ===================== GAP closure: G4 (UM10204 §3.1.11 A1) / G9 (§3.1.16) =====================
+
+  test("I2cAuto 10-bit dual slave with shared A9/A8 prefix: both slaves ACK A1, only the full-address match ACKs A2") {
+    // UM10204 sec. 3.1.11: "It is possible that more than one device finds a match and
+    // generate an acknowledge (A1)" - with two 10-bit slaves sharing the A9/A8 prefix both
+    // MUST pull SDA Low in the A1 slot; only the whole-address matcher may ACK A2, the other
+    // releases SDA there. The pre-F1 test pair (0x345 / 0x145) had DIFFERENT prefixes, so the
+    // shared-prefix case was unexercised.
+    SimConfig.withConfig(SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)))
+      .compile(new TestTopDualSlave(DualSlaveCfg(support10bit = true))).doSim("I2cAutoSim", SIM_SEED) { dut =>
+        val cd = dut.clockDomain
+        cd.forkStimulus(10 ns)
+        initBmbAll(dut)
+        dut.cfgMasterTiming()
+
+        // A = 0x345 -> A9A8 = 11, byte1 = 0x45 ; B = 0x3C5 -> A9A8 = 11, byte1 = 0x85.
+        // Same prefix (both must match the header), distinct whole address (only A matches byte1).
+        bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)
+        bmbWrite(dut.slaveARegBus, 0x00, (1 << 10) | 0x345, cd)
+        bmbWrite(dut.slaveARegBus, 0x04, 0, cd)
+        bmbWrite(dut.slaveBRegBus, 0x1C, 1, cd)
+        bmbWrite(dut.slaveBRegBus, 0x00, (1 << 10) | 0x3C5, cd)
+        bmbWrite(dut.slaveBRegBus, 0x04, 0, cd)
+        // Poison both RAMs so any stray store by the non-matching slave is visible.
+        for (i <- 0 until 64) { dut.slaveB.ram.setBigInt(i, 0xEE) }
+        cd.waitActiveEdge(10)
+
+        bmbWrite(dut.masterRegBus, 0x04, 2, cd)      // BYTE_COUNT = 2
+        for (i <- 0 until 2) { bmbWrite(dut.masterRegBus, 0x10, 0xAA + i, cd) }
+        bmbWrite(dut.masterRegBus, 0x00, 0x345, cd)  // write header + byte1 = 0x345
+
+        // Address ACK slots located on the wires: after START, byte0 occupies SCL rises 1..8 and
+        // A1 is rise 9; byte1 is rises 10..17 and A2 is rise 18. Sample both slaves' SDA drivers
+        // (sdaOut: True = released) across each ACK window.
+        var a1BothLow = false            // A1 slot: both slaves driving SDA Low (shared ACK)
+        var a2OnlyAlow = false           // A2 slot: full-address match low, prefix-only released
+        var sawA1 = false; var sawA2 = false
+        var started = 0
+        while (!dut.master.status.busy.toBoolean && started < 5000) { cd.waitActiveEdge(); started += 1 }
+        assert(started < 5000, "master never went busy: the 10-bit CMD did not start a transfer")
+        val riseBase = dut.sclRiseCnt.toInt
+        var cycles = 0
+        while (dut.master.status.busy.toBoolean && cycles < 200000) {
+          val rise = dut.sclRiseCnt.toInt - riseBase
+          val aLow = !dut.slaveA.sdaOut.toBoolean
+          val bLow = !dut.slaveB.sdaOut.toBoolean
+          if (rise == 9)  { sawA1 = true;  if (aLow && bLow) a1BothLow = true }
+          if (rise == 18) { sawA2 = true;  if (aLow && !bLow) a2OnlyAlow = true }
+          cd.waitActiveEdge()
+          cycles += 1
+        }
+        assert(cycles < 200000, "transfer never completed")
+        cd.waitActiveEdge(20)
+
+        assert(sawA1 && sawA2,
+          s"address ACK slots not observed on the wires: cycles=$cycles busy=${dut.master.status.busy.toBoolean} starts=${dut.wireProbe.startCnt.toInt} stops=${dut.wireProbe.stopCnt.toInt} rises=${dut.sclRiseCnt.toInt - riseBase} a.bitPos=${dut.slaveA.bitPos.toInt} a.idx=${dut.slaveA.addrByteIdx.toInt}")
+        assert(a1BothLow,
+          "UM10204 sec. 3.1.11: both slaves sharing the A9/A8 prefix must generate an acknowledge (A1)")
+        assert(a2OnlyAlow,
+          "only the slave whose whole address matches may ACK A2; the prefix-only slave must release SDA")
+
+        // The addressed slave stored the payload; the prefix-only slave stayed silent.
+        assert(dut.slaveA.ram.getBigInt(0).toInt == 0xAA, "addressed slave must store byte 0")
+        assert((0 until 8).forall(i => dut.slaveB.ram.getBigInt(i).toInt == 0xEE),
+          "prefix-only slave must not store anything (it lost the A2 slot)")
+      }
+  }
+
+  test("I2cAuto: nine-pulse recovery releases a slave that is holding SDA Low within those clocks") {
+    // UM10204 sec. 3.1.16: "The device that held the bus LOW should release it sometime
+    // within those nine clocks". The existing timeout tests only pin SCL (a foreign-master
+    // hang), so the slave-side release path - a DUT slave driving SDA Low as data bits when
+    // the master starts recovery - had no stimulus. A 0x00 byte makes the slave drive SDA
+    // Low for eight consecutive bit times, and the nine recovery clocks clock it further.
+    runSim { dut =>
+      val cd = dut.clockDomain
+
+      dut.cfgMasterTiming()
+      // CFG_TIMEOUT (master bus) must exceed one bit time (~tLow+tHigh = 40 cycles here): a smaller
+      // value fires in the first SCL-Low segment of byte 0, before the slave ever drives a data bit.
+      dut.regWriteMaster(0x2C, 600)
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)  // slaveAddr=0x28, matchEn
+      dut.regWriteSlave(0x04, 0)
+      for (i <- 0 until 8) { dut.slave.ram.setBigInt(i, 0x00) }  // all-zero payload -> SDA held Low
+
+      cd.waitActiveEdge(10)
+      // Read with nackLast = false so the slave keeps driving after each byte. The RX FIFO is
+      // drained every cycle: a pending byte raises rxStretch, which holds SCL Low AND reloads
+      // the timeout watchdog (I2cAutoController.scala:867-871), so an undrained read can never
+      // reach the nine-pulse recovery.
+      dut.issueCmd(addr = 0x28, rw = true, nackLast = false, byteCount = 8)
+
+      // Arm once the slave is in its DATA phase driving SDA Low (the "device that held the bus LOW").
+      // Rise index > 9 puts us past the header ACK slot (byte0 = rises 1..8, A1 = rise 9), so a Low
+      // SDA there is slave data, not an address acknowledge. byteNum counts TX bytes, so it stays 0
+      // in a read and cannot mark the data phase.
+      val frameBase = dut.sclRiseCnt.toInt
+      var cycles = 0
+      var armed = false
+      while (!armed && cycles < 20000) {
+        if (dut.master.rxFifo.io.pop.valid.toBoolean) bmbRead(dut.masterRegBus, 0x14, cd)  // drain RX: a pending byte raises rxStretch, which disarms the watchdog
+        armed = dut.master.status.busy.toBoolean && (dut.sclRiseCnt.toInt - frameBase) > 9 && !dut.slave.sdaOut.toBoolean
+        cd.waitActiveEdge()
+        cycles += 1
+      }
+      assert(armed, s"slave never drove SDA Low during the read DATA phase: cyc=$cycles rises=${dut.sclRiseCnt.toInt - frameBase} err=${dut.master.status.errCode.toInt} slaveSdaOut=${dut.slave.sdaOut.toBoolean} slaveIsRead=${dut.slave.isRead.toBoolean}")
+      assert(!dut.sdaWire.toBoolean, "SDA wire must be Low while the slave drives a 0 bit")
+
+      dut.sclForceLow #= true   // bus hang: master detects timeout mid-frame
+      cycles = 0
+      var snapA = ""; var snapB = ""; var snapC = ""
+      def snap = f"err=${dut.master.status.errCode.toInt} busy=${dut.master.status.busy.toBoolean} rxStretch=${dut.master.fsm.rxStretch.toBoolean} bitPos=${dut.master.fsm.bitPos.toInt} byteNum=${dut.master.fsm.byteNum.toInt} rises=${dut.sclRiseCnt.toInt}"
+      while (dut.master.status.errCode.toInt != 3 && cycles < 20000) {
+        if (dut.master.rxFifo.io.pop.valid.toBoolean) bmbRead(dut.masterRegBus, 0x14, cd)  // drain RX: a pending byte raises rxStretch, which disarms the watchdog
+        if (cycles == 300) snapA = s"cyc=$cycles $snap"
+        if (cycles == 6000) snapB = s"cyc=$cycles $snap"
+        if (cycles == 19000) snapC = s"cyc=$cycles $snap"
+        cd.waitActiveEdge()
+        cycles += 1
+      }
+      assert(cycles < 20000, s"timeout errCode=3 never latched | $snapA | $snapB | $snapC")
+      dut.sclForceLow #= false  // release: the nine recovery pulses run on the live wires
+
+      // Count recovery SCL rising edges; record at which edge the slave releases SDA.
+      val riseBase  = dut.sclRiseCnt.toInt
+      val stopBase  = dut.stopCnt.toInt
+      var releaseAt = -1
+      var relStop   = -1
+      cycles = 0
+      while (cycles < 6000) {
+        if (dut.master.rxFifo.io.pop.valid.toBoolean) bmbRead(dut.masterRegBus, 0x14, cd)  // drain RX: a pending byte raises rxStretch, which disarms the watchdog
+        if (releaseAt < 0 && dut.slave.sdaOut.toBoolean && dut.sdaWire.toBoolean) {
+          releaseAt = dut.sclRiseCnt.toInt - riseBase
+          relStop   = dut.stopCnt.toInt - stopBase
+        }
+        cd.waitActiveEdge()
+        cycles += 1
+      }
+
+      // Measured on this seed: the slave releases SDA at recovery SCL rising edge #8, before any
+      // STOP is seen (stopsAtRelease = 0) - i.e. strictly inside the nine-clock window.
+      assert(releaseAt >= 1 && releaseAt <= 9,
+        s"UM10204 sec. 3.1.16: the device that held the bus LOW should release it sometime within those nine clocks (released at edge $releaseAt; rises=${dut.sclRiseCnt.toInt - riseBase})")
+      assert(relStop == 0,
+        s"the SDA release must precede the terminating STOP, stopsBeforeRelease=$relStop")
+      assert(dut.sclWire.toBoolean && dut.sdaWire.toBoolean, "bus must return to idle (SDA and SCL both High)")
+    }
+  }
+
 }
