@@ -10,7 +10,7 @@ import scala.collection.mutable.ArrayBuffer
   */
 class DebugModuleAccessRegisterTest extends AnyFunSuite {
   def parameter(configs: DebugModuleCpuConfig*) = DebugModuleParameter(
-    version = 2, harts = configs.size, progBufSize = 2, datacount = 1,
+    version = DebugModuleParameter.specVersion1_0, harts = configs.size, progBufSize = 2, datacount = 1,
     hartsConfig = configs)
 
   lazy val noFpu = SimConfig.compile(DebugModule(parameter(DebugModuleCpuConfig(32, 0, false))))
@@ -136,7 +136,7 @@ class DebugModuleAccessRegisterTest extends AnyFunSuite {
     }
     cd.waitSampling(5)
     write(0x10, 1)
-    assert((read(0x11) & 15) == 2)
+    assert((read(0x11) & 15) == DebugModuleParameter.specVersion1_0)
     write(0x20, ebreak)
   }
 
