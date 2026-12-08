@@ -176,6 +176,19 @@ class I2cAutoSim extends AnyFunSuite {
     sclRiseCnt.simPublic()
     when(wireProbe.sclRising) { sclRiseCnt := sclRiseCnt + U(1) }
 
+    // SDA edge tick history (GAP G8: tBUF / tSU;STA / tHD;STA measurement).
+    // info bit0 = SDA level AFTER the edge, bit1 = SCL level AT the edge, so a
+    // START is (bit0=0, bit1=1) and a STOP is (bit0=1, bit1=1) per sec. 3.1.4.
+    val sdaEdgeCnt  = Reg(UInt(8 bits)) init(0)
+    val sdaEdgeTick = Mem(UInt(32 bits), 64)
+    val sdaEdgeInfo = Mem(UInt(2 bits), 64)
+    sdaEdgeCnt.simPublic(); sdaEdgeTick.simPublic(); sdaEdgeInfo.simPublic()
+    when(wireProbe.sdaChanged) {
+      sdaEdgeTick.write(sdaEdgeCnt(5 downto 0), tickCtr)
+      sdaEdgeInfo.write(sdaEdgeCnt(5 downto 0), Cat(sdaWire, sclWire).asUInt)
+      sdaEdgeCnt := sdaEdgeCnt + U(1)
+    }
+
     // Named observation taps: Verilator may mangle internal port-net names;
     // top-level aliases survive for the loser-release assertions.
     val masterSclRelease = master.io.i2c.scl.write
@@ -393,6 +406,10 @@ class I2cAutoSim extends AnyFunSuite {
 
     /** CMD word for a plain write transfer (rw=0, no phase2, no nackLast). */
     def cmdWrite(addr: Int): Int = addr
+
+    /** CMD word for a read transfer: rw at bit addrW (=7), nackLast at addrW+2.
+      * Field layout is driveFrom's (I2cAutoMaster.scala:105-108). */
+    def cmdRead(addr: Int): Int = addr | (1 << 7) | (1 << 9)
 
     /** Issue the CMD trigger to BOTH masters on the SAME cycle so their
       * START sequences stay bit-phase-aligned (deterministic divergent bit). */
@@ -2586,7 +2603,11 @@ class I2cAutoSim extends AnyFunSuite {
     * free (AR-7). */
   def contestScenario(dut: TestTopDualMaster, cd: ClockDomain,
                       aAddr: Int, aPay: Seq[Int], bAddr: Int, bPay: Seq[Int]): Unit = {
-    val aWins = aAddr < bAddr
+    // Winner = the master driving 0 at the first divergent bit. With identical
+    // addresses the address byte and R/W bit are identical, so arbitration runs on
+    // into the DATA phase (GAP G5): MSB-first means the numerically lower payload
+    // drives the first 0.
+    val aWins = if (aAddr != bAddr) aAddr < bAddr else aPay.head < bPay.head
     val winM: I2cAutoMaster   = if (aWins) dut.masterA else dut.masterB
     val loseM: I2cAutoMaster  = if (aWins) dut.masterB else dut.masterA
     val winBus: Bmb           = if (aWins) dut.masterARegBus else dut.masterBRegBus
@@ -2654,6 +2675,18 @@ class I2cAutoSim extends AnyFunSuite {
     // AR-7: the loser restarts when the bus is free and completes alone.
     // (Its own busBusyExt tracker must have cleared on the winner's STOP;
     // a stale busy flag would reject the retry with errCode=5.)
+    // The TX FIFO is NOT flushed by a passive arbitration exit (ADR-0005: the flush is
+    // an explicit CTRL bit, never an automatic hardware action), and a loser that
+    // diverged in the DATA phase has already popped its first byte on demand — so the
+    // staged queue is desynchronised. Firmware recovery per ADR-0005: idle -> flush
+    // (CTRL 0x3C bit 1) -> re-preload.
+    bmbWrite(loseBus, 0x3C, 2, cd)                       // CTRL.txFlush (idle-gated)
+    losePay.foreach(b => bmbWrite(loseBus, 0x10, b, cd)) // TX_DATA re-preload
+    // The slave data pointer is firmware-owned and NOT reset on STOP: rewind the
+    // RETRY TARGET's pointer so the payload lands at RAM[0..] (a same-address contest
+    // shares one slave, whose ptr sits after the winner's frame).
+    val retrySlave: I2cAutoSlave = if (retryAddr == 0x10) dut.slaveA else dut.slaveB
+    bmbWrite(if (retryAddr == 0x10) dut.slaveARegBus else dut.slaveBRegBus, 0x04, 0, cd)
     bmbWrite(loseBus, 0x00, dut.cmdWrite(retryAddr), cd)
     w = 0
     while (!loseM.status.busy.toBoolean && w < 1000) { cd.waitActiveEdge(); w += 1 }
@@ -2663,7 +2696,9 @@ class I2cAutoSim extends AnyFunSuite {
     assert(loseM.status.errCode.toInt == 0,
       s"loser retry errCode=${loseM.status.errCode.toInt} (expected 0; 5=busyRejected would mean the bus-busy tracker failed to clear)")
     for ((exp, i) <- losePay.zipWithIndex) {
-      val v = loseSlave.ram.getBigInt(i).toInt
+      // The retry lands at the slave ADDRESSED BY THE RETRY (same-address contests
+      // share one slave; distinct-address contests make that slave == loseSlave).
+      val v = retrySlave.ram.getBigInt(i).toInt
       assert(v == exp, s"loser retry RAM[$i]=0x$v%02X expected 0x$exp%02X")
     }
     assert(dut.startCnt.toInt == 2, s"startCnt=${dut.startCnt.toInt}, expected 2 after retry")
@@ -2688,6 +2723,86 @@ class I2cAutoSim extends AnyFunSuite {
       // (first divergent bit, Low wins), not by instantiation order —
       // masterB must win despite being the second instance.
       contestScenario(dut, cd, aAddr = 0x30, aPay = Seq(0xA0, 0xA1), bAddr = 0x10, bPay = Seq(0xB0, 0xB1))
+    }
+  }
+
+  test("I2cAuto dual-master: identical addresses, divergence in the DATA byte — arbitration after the address phase (sec 3.1.8)") {
+    runSimDualMaster { dut =>
+      val cd = dut.clockDomain
+      // GAP G5 (sec 3.1.8: "the master ... must monitor the bus and then compare the
+      // acquired data bit with its own transmitted data bit" applies to EVERY bit, not
+      // only the address). Both masters send the SAME address byte, so the first
+      // divergent bit is inside byte0 of the DATA phase:
+      //   0xA0 = 1010_0000 vs 0xB0 = 1011_0000 -> divergence at bit 2 (value 4);
+      //   masterA drives 0 there, so masterA wins and masterB must exit passively.
+      // All contestScenario assertions apply: loser errCode=4, no STOP from the loser,
+      // winner payload intact, other slave untouched, loser retry succeeds.
+      contestScenario(dut, cd, aAddr = 0x10, aPay = Seq(0xA0, 0xA1), bAddr = 0x10, bPay = Seq(0xB0, 0xB1))
+    }
+  }
+
+  test("I2cAuto dual-master: read direction — released SDA bits are not scored as arbitration loss (sec 3.1.8)") {
+    runSimDualMaster { dut =>
+      val cd = dut.clockDomain
+      // The other half of G5: in a READ the master releases SDA for every data bit, so
+      // there is no "drives 1 / reads 0" comparison to lose on. Two phase-aligned
+      // masters reading the same slave must both complete with errCode=0 (not 4) and
+      // both receive the byte stream without loss.
+      dut.cfgSlave(dut.slaveARegBus, 0x10)
+      dut.cfgSlave(dut.slaveBRegBus, 0x30)
+      bmbWrite(dut.slaveARegBus, 0x1C, 1, cd)   // CFG_SAMPDIV
+      dut.slaveA.ram.setBigInt(0, 0x80)         // first bit 1 -> SDA released over SCL-High
+      dut.slaveA.ram.setBigInt(1, 0x55)
+      dut.slaveA.ram.setBigInt(2, 0x0F)
+      bmbWrite(dut.slaveARegBus, 0x04, 0, cd)   // dataPtr = 0 (firmware-owned)
+      dut.cfgMaster(dut.masterARegBus)
+      dut.cfgMaster(dut.masterBRegBus)
+      bmbWrite(dut.masterARegBus, 0x2C, 600, cd) // CFG_TIMEOUT > bit time (40 ticks here)
+      bmbWrite(dut.masterBRegBus, 0x2C, 600, cd)
+      dut.stageLen(dut.masterARegBus, 3)
+      dut.stageLen(dut.masterBRegBus, 3)
+
+      dut.triggerBoth(dut.masterARegBus, dut.cmdRead(0x10), dut.masterBRegBus, dut.cmdRead(0x10))
+
+      // busy rises 1-2 cycles after the CMD write (registered trigger pulse).
+      var p = 0
+      while ((!dut.masterA.status.busy.toBoolean && !dut.masterB.status.busy.toBoolean) && p < 500) {
+        cd.waitActiveEdge(1); p += 1
+      }
+      assert(p < 500, "neither master started the read (CMD rejected?)")
+
+      // Drain both RX FIFOs as bytes arrive: a stalled head makes the master
+      // self-stretch SCL (rxStretch) and reload its watchdog every cycle.
+      var aRx = List.empty[Int]
+      var bRx = List.empty[Int]
+      var c = 0
+      while ((dut.masterA.status.busy.toBoolean || dut.masterB.status.busy.toBoolean) && c < 60000) {
+        cd.waitActiveEdge(1); c += 1
+        if (dut.masterA.rxFifo.io.pop.valid.toBoolean) aRx ::= bmbRead(dut.masterARegBus, 0x14, cd) & 0xFF
+        if (dut.masterB.rxFifo.io.pop.valid.toBoolean) bRx ::= bmbRead(dut.masterBRegBus, 0x14, cd) & 0xFF
+      }
+      assert(c < 60000, "dual-master read never became idle")
+      cd.waitActiveEdge(20)
+
+      // Final drain: bytes that landed after the last sampled pop stay in the FIFO.
+      var g = 0
+      while ((dut.masterA.rxFifo.io.pop.valid.toBoolean || dut.masterB.rxFifo.io.pop.valid.toBoolean) && g < 16) {
+        if (dut.masterA.rxFifo.io.pop.valid.toBoolean) aRx ::= bmbRead(dut.masterARegBus, 0x14, cd) & 0xFF
+        if (dut.masterB.rxFifo.io.pop.valid.toBoolean) bRx ::= bmbRead(dut.masterBRegBus, 0x14, cd) & 0xFF
+        g += 1
+      }
+
+      val aErr = dut.masterA.status.errCode.toInt
+      val bErr = dut.masterB.status.errCode.toInt
+      assert(aErr == 0 && bErr == 0,
+        s"released bits in the read data phase were scored as arbitration loss: A err=$aErr B err=$bErr (4=arbLoss)")
+      val exp = List(0x80, 0x55, 0x0F)
+      assert(aRx.reverse == exp, s"masterA RX=${aRx.reverse.map(v => f"0x$v%02X")}, expected $exp (no bit lost in the release window)")
+      assert(bRx.reverse == exp, s"masterB RX=${bRx.reverse.map(v => f"0x$v%02X")}, expected $exp")
+      assert(dut.startCnt.toInt == 1, s"startCnt=${dut.startCnt.toInt}, expected 1 (one shared frame)")
+      assert(dut.stopCnt.toInt >= 1 && dut.stopCnt.toInt <= 2,
+        s"stopCnt=${dut.stopCnt.toInt} (expected 1-2: no extra STOP, sec 3.1.8 loser must not emit one)")
+      assert(!dut.slaveA.inFrame.toBoolean, "slave still in frame after the dual-master read")
     }
   }
 
@@ -3068,6 +3183,339 @@ class I2cAutoSim extends AnyFunSuite {
       assert(relStop == 0,
         s"the SDA release must precede the terminating STOP, stopsBeforeRelease=$relStop")
       assert(dut.sclWire.toBoolean && dut.sdaWire.toBoolean, "bus must return to idle (SDA and SCL both High)")
+    }
+  }
+
+  // ============ GAP closure: G7 / G8 (UM10204 Table 10 AC characteristics) ============
+  // The DUT is a digital core: the ONLY conformance evidence for the AC table is a
+  // wire-level measurement. 1 tick = 10 ns @ 100 MHz, so every threshold below is a
+  // Table 10 number expressed in ticks (spec-literal grade (a) expectations).
+
+  /** Raw SCL edge tick history; edge #0 is the START's SCL fall, segments then
+    * alternate Low (even index) / High (odd index). */
+  def sclEdgeTicks(dut: TestTop): Vector[Int] =
+    (0 until dut.sclEdgeCnt.toInt).map(i => dut.sclEdgeTick.getBigInt(i).toInt).toVector
+
+  /** Raw SDA edges as (tick, sdaLevelAfterEdge, sclLevelAtEdge). */
+  def sdaEdgeRecords(dut: TestTop): Vector[(Int, Boolean, Boolean)] =
+    (0 until dut.sdaEdgeCnt.toInt).map { i =>
+      val info = dut.sdaEdgeInfo.getBigInt(i).toInt
+      (dut.sdaEdgeTick.getBigInt(i).toInt, (info & 2) != 0, (info & 1) != 0)
+    }.toVector
+
+  /** START conditions: SDA falls while SCL is High (sec. 3.1.4). */
+  def startEventTicks(dut: TestTop): Vector[Int] =
+    sdaEdgeRecords(dut).collect { case (t, false, true) => t }
+
+  /** STOP conditions: SDA rises while SCL is High (sec. 3.1.4). */
+  def stopEventTicks(dut: TestTop): Vector[Int] =
+    sdaEdgeRecords(dut).collect { case (t, true, true) => t }
+
+  /** Assert every measured SCL-Low >= Table 10 tLOW, every SCL-High >= tHIGH and
+    * every consecutive (Low, High) period >= the mode's 1/fSCL floor. */
+  def assertTable10Phases(dut: TestTop, tLowMin: Int, tHighMin: Int, periodMin: Int, tag: String): Unit = {
+    val e = sclEdgeTicks(dut)
+    assert(e.size >= 20, s"$tag: SCL edge history too short to judge Table 10: ${e.size}")
+    val segs  = (0 until e.size - 1).map(i => e(i + 1) - e(i))
+    val lows  = (0 until segs.size).filter(_ % 2 == 0).map(segs(_))
+    val highs = (0 until segs.size).filter(_ % 2 == 1).map(segs(_))
+    assert(lows.forall(_ >= tLowMin),
+      s"$tag: SCL-Low below Table 10 tLOW min $tLowMin ticks: lows=$lows")
+    assert(highs.forall(_ >= tHighMin),
+      s"$tag: SCL-High below Table 10 tHIGH min $tHighMin ticks: highs=$highs")
+    val pairs = (0 until e.size - 2).filter(i => i % 2 == 0).map(i => segs(i) + segs(i + 1))
+    assert(pairs.nonEmpty, s"$tag: no (Low, High) period captured")
+    assert(pairs.forall(_ >= periodMin),
+      s"$tag: SCL period below $periodMin ticks means fSCL above the mode max: pairs=$pairs")
+  }
+
+  test("I2cAuto wire timing in Fast mode fits Table 10 (tLOW/tHIGH/fSCL)") {
+    // Table 10 Fast-mode column: tLOW >= 1.3 us, tHIGH >= 0.6 us, fSCL <= 400 kHz.
+    // Firmware sizing point @100 MHz core: tLow = 180 ticks (1.8 us),
+    // tHigh = 90 ticks (0.9 us) -> period 2.7 us => ~370 kHz, inside the column.
+    runSim { dut =>
+      val cd = dut.clockDomain
+      dut.regWriteMaster(0x28, 1)    // CFG_SAMPDIV
+      dut.regWriteMaster(0x30, 180)  // CFG_TLOW  = 1.8 us (tLOW min 1.3 us)
+      dut.regWriteMaster(0x34, 90)   // CFG_THIGH = 0.9 us (tHIGH min 0.6 us)
+      dut.regWriteMaster(0x38, 20)   // CFG_TBUF
+      dut.regWriteMaster(0x2C, 600)  // CFG_TIMEOUT > one bit time (270 ticks here)
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      pushTx(dut, 0xA0); pushTx(dut, 0xA1); pushTx(dut, 0xA2)
+      dut.issueCmd(addr = 0x28, rw = false, byteCount = 3)
+      waitForIdle(dut)
+      cd.waitActiveEdge(20)
+
+      assert(dut.master.status.errCode.toInt == 0,
+        s"Fast-mode transfer errCode=${dut.master.status.errCode.toInt}")
+      for ((exp, i) <- Seq(0xA0, 0xA1, 0xA2).zipWithIndex)
+        assert(dut.slave.ram.getBigInt(i).toInt == exp,
+          s"Fast-mode RAM[$i]=0x${dut.slave.ram.getBigInt(i).toInt}%02X expected 0x$exp%02X")
+      // tLOW >= 130 ticks, tHIGH >= 60 ticks, period >= 250 ticks (fSCL <= 400 kHz)
+      assertTable10Phases(dut, tLowMin = 130, tHighMin = 60, periodMin = 250, tag = "Fast")
+      assertWireClean(dut, expectStarts = 1, expectStops = 1)
+    }
+  }
+
+  test("I2cAuto wire timing in Fast-mode Plus fits Table 10 (tLOW/tHIGH/fSCL)") {
+    // Table 10 Fast-mode Plus column: tLOW >= 0.5 us, tHIGH >= 0.26 us, fSCL <= 1 MHz.
+    // Firmware sizing point @100 MHz core: tLow = 60 ticks (0.6 us),
+    // tHigh = 45 ticks (0.45 us) -> period ~1.05-1.25 us => <=1 MHz, inside the column.
+    runSim { dut =>
+      val cd = dut.clockDomain
+      dut.regWriteMaster(0x28, 1)   // CFG_SAMPDIV
+      dut.regWriteMaster(0x30, 60)  // CFG_TLOW  = 0.6 us (tLOW min 0.5 us)
+      dut.regWriteMaster(0x34, 45)  // CFG_THIGH = 0.45 us (tHIGH min 0.26 us)
+      dut.regWriteMaster(0x38, 10)  // CFG_TBUF
+      dut.regWriteMaster(0x2C, 600) // CFG_TIMEOUT > one bit time (105 ticks here)
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      pushTx(dut, 0xA0); pushTx(dut, 0xA1); pushTx(dut, 0xA2)
+      dut.issueCmd(addr = 0x28, rw = false, byteCount = 3)
+      waitForIdle(dut)
+      cd.waitActiveEdge(20)
+
+      assert(dut.master.status.errCode.toInt == 0,
+        s"Fm+ transfer errCode=${dut.master.status.errCode.toInt}")
+      for ((exp, i) <- Seq(0xA0, 0xA1, 0xA2).zipWithIndex)
+        assert(dut.slave.ram.getBigInt(i).toInt == exp,
+          s"Fm+ RAM[$i]=0x${dut.slave.ram.getBigInt(i).toInt}%02X expected 0x$exp%02X")
+      // tLOW >= 50 ticks, tHIGH >= 26 ticks, period >= 100 ticks (fSCL <= 1 MHz)
+      assertTable10Phases(dut, tLowMin = 50, tHighMin = 26, periodMin = 100, tag = "Fm+")
+      assertWireClean(dut, expectStarts = 1, expectStops = 1)
+    }
+  }
+
+  test("I2cAuto: START setup/hold segments meet Table 10 tSU;STA / tHD;STA (Std + Fast)") {
+    // Table 10: tSU;STA (set-up time for a (repeated) START condition) min 4.7 us Std /
+    // 0.6 us Fast; tHD;STA (hold time, "After this period, the first clock pulse is
+    // generated") min 4.0 us Std / 0.6 us Fast.
+    // Measured on the raw wires: tSU;STA = START SDA fall -> next SCL fall;
+    // tHD;STA = that SCL fall -> the first SDA rise (the first data bit, which is
+    // why the target address is 0x50: byte0 = 0xA0 presents a 1 in its first bit).
+    def run(dut: TestTop, tLow: Int, tHigh: Int, suStaMin: Int, hdStaMin: Int, tag: String): Unit = {
+      val cd = dut.clockDomain
+      dut.regWriteMaster(0x28, 1)          // CFG_SAMPDIV
+      dut.regWriteMaster(0x30, tLow)       // CFG_TLOW
+      dut.regWriteMaster(0x34, tHigh)      // CFG_THIGH
+      dut.regWriteMaster(0x38, 20)         // CFG_TBUF
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x50)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      pushTx(dut, 0xA0); pushTx(dut, 0xA1); pushTx(dut, 0xA2)
+      dut.issueCmd(addr = 0x50, rw = false, byteCount = 3)
+      waitForIdle(dut)
+      cd.waitActiveEdge(20)
+      assert(dut.master.status.errCode.toInt == 0, s"$tag errCode=${dut.master.status.errCode.toInt}")
+
+      val starts = startEventTicks(dut)
+      assert(starts.size == 1, s"$tag: expected one START on the wires, got ticks=$starts")
+      val sclFalls = sclEdgeTicks(dut).zipWithIndex.collect { case (t, i) if i % 2 == 0 => t }
+      val fall = sclFalls.find(_ > starts.head).get
+      assert(fall - starts.head >= suStaMin,
+        s"$tag: tSU;STA measured ${fall - starts.head} ticks < Table 10 min $suStaMin (start=${starts.head}, fall=$fall)")
+
+      val rises = sdaEdgeRecords(dut).collect { case (t, true, _) => t }
+      val firstRise = rises.filter(_ > fall)
+      assert(firstRise.nonEmpty, s"$tag: no SDA rise after the START's SCL fall to measure tHD;STA")
+      assert(firstRise.head - fall >= hdStaMin,
+        s"$tag: tHD;STA measured ${firstRise.head - fall} ticks < Table 10 min $hdStaMin (fall=$fall, rise=${firstRise.head})")
+    }
+
+    runSim { dut => run(dut, tLow = 520, tHigh = 520, suStaMin = 470, hdStaMin = 400, tag = "Std") }
+    runSim { dut => run(dut, tLow = 180, tHigh = 90,  suStaMin = 60,  hdStaMin = 60,  tag = "Fast") }
+  }
+
+  test("I2cAuto: bus-free gap between STOP and next START meets Table 10 tBUF (Std + Fast)") {
+    // Table 10: tBUF = "bus free time between a STOP and START condition",
+    // min 4.7 us Std / 1.3 us Fast. CFG_TBUF is the firmware knob; this asserts that
+    // what reaches the wires honours the table, for both mode columns.
+    def run(dut: TestTop, tLow: Int, tHigh: Int, tBuf: Int, tBufMin: Int, tag: String): Unit = {
+      val cd = dut.clockDomain
+      dut.regWriteMaster(0x28, 1)     // CFG_SAMPDIV
+      dut.regWriteMaster(0x30, tLow)  // CFG_TLOW
+      dut.regWriteMaster(0x34, tHigh) // CFG_THIGH
+      dut.regWriteMaster(0x38, tBuf)  // CFG_TBUF (ticks)
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      // Two single-byte writes: 36 SCL edges each, inside the 128-entry history.
+      pushTx(dut, 0xA0)
+      dut.issueCmd(addr = 0x28, rw = false, byteCount = 1)
+      waitForIdle(dut)
+      cd.waitActiveEdge(tBufMin + 50)
+      dut.regWriteSlave(0x04, 0)
+      pushTx(dut, 0xB0)
+      dut.issueCmd(addr = 0x28, rw = false, byteCount = 1)
+      waitForIdle(dut)
+      cd.waitActiveEdge(20)
+
+      assert(dut.master.status.errCode.toInt == 0, s"$tag errCode=${dut.master.status.errCode.toInt}")
+      val stops  = stopEventTicks(dut)
+      val starts = startEventTicks(dut)
+      assert(stops.size == 2 && starts.size == 2,
+        s"$tag: expected 2 STOP + 2 START, got stops=$stops starts=$starts")
+      // The gap that matters is the first STOP -> second START.
+      val gap = starts(1) - stops(0)
+      assert(gap >= tBufMin,
+        s"$tag: STOP->START gap $gap ticks < Table 10 tBUF min $tBufMin (stop=${stops(0)}, start=${starts(1)})")
+    }
+
+    runSim { dut => run(dut, tLow = 520, tHigh = 520, tBuf = 470, tBufMin = 470, tag = "Std") }
+    runSim { dut => run(dut, tLow = 180, tHigh = 90,  tBuf = 130, tBufMin = 130, tag = "Fast") }
+  }
+
+  // ============ GAP closure: G10 (UM10204 sec. 3.1.9 stretching corners) ============
+  // sec. 3.1.9: "the slave can hold the clock line LOW ... the master must wait until
+  // the SCL line goes HIGH again". The byte-level handshake shape is "after a data
+  // transfer, an acknowledgement (ACK) bit", so the corners to prove are: stretching in
+  // the ADDRESS phase, in the ACK SLOT, and across a BYTE BOUNDARY while reading.
+
+  /** Stretching may only extend SCL-Low; every High phase keeps its configured width. */
+  def assertNoHighTruncation(dut: TestTop, tHighMin: Int, tag: String): Unit = {
+    val e = sclEdgeTicks(dut)
+    val segs  = (0 until e.size - 1).map(i => e(i + 1) - e(i))
+    val highs = (0 until segs.size).filter(_ % 2 == 1).map(segs(_))
+    assert(highs.nonEmpty, s"$tag: no SCL-High phase recorded")
+    assert(highs.forall(_ >= tHighMin),
+      s"$tag: a slave that only stretches LOW must not truncate SCL-High below $tHighMin ticks: highs=$highs")
+  }
+
+  test("I2cAuto: slave stretches SCL in the address phase; master waits for release (sec 3.1.9)") {
+    runSim { dut =>
+      val cd = dut.clockDomain
+      dut.cfgMasterTiming()
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      pushTx(dut, 0xAB); pushTx(dut, 0xCD)
+      dut.issueCmd(addr = 0x28, rw = false, byteCount = 2)
+
+      // First SCL-Low after START is inside the address byte (byteNum stays 0).
+      var w = 0
+      while (dut.sclWire.toBoolean && w < 500) { cd.waitActiveEdge(1); w += 1 }
+      assert(!dut.sclWire.toBoolean, s"no SCL-Low phase reached (busy=${dut.master.status.busy.toBoolean})")
+      dut.regWriteSlave(0x24, 1)
+      var w2 = 0
+      while (!dut.slave.stretchActive.toBoolean && w2 < 400) { cd.waitActiveEdge(1); w2 += 1 }
+      assert(dut.slave.stretchActive.toBoolean, "stretch must engage inside the address phase")
+      assert(dut.master.fsm.byteNum.toInt == 0,
+        s"stretch engaged at byteNum=${dut.master.fsm.byteNum.toInt} (expected 0 = address byte)")
+
+      // Master stalls with the line held Low; a held slave never sees SCL High.
+      cd.waitActiveEdge(500)
+      assert(dut.master.status.busy.toBoolean, "master must wait for the stretched clock")
+      assert(!dut.sclWire.toBoolean, "SCL must stay Low while the slave holds it")
+
+      dut.regWriteSlave(0x24, 0)
+      waitForIdle(dut)
+      cd.waitActiveEdge(20)
+      assert(dut.master.status.errCode.toInt == 0, s"err=${dut.master.status.errCode.toInt}")
+      assert(dut.slave.ram.getBigInt(0).toInt == 0xAB && dut.slave.ram.getBigInt(1).toInt == 0xCD,
+        s"data lost across address-phase stretch: RAM[0]=0x${dut.slave.ram.getBigInt(0).toInt}%02X RAM[1]=0x${dut.slave.ram.getBigInt(1).toInt}%02X")
+      assertNoHighTruncation(dut, tHighMin = 20, tag = "address-phase stretch")
+    }
+  }
+
+  test("I2cAuto: slave stretches SCL in the ACK slot; master waits, no bit lost (sec 3.1.9)") {
+    runSim { dut =>
+      val cd = dut.clockDomain
+      dut.cfgMasterTiming()
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)
+      dut.regWriteSlave(0x04, 0)
+      cd.waitActiveEdge(10)
+
+      pushTx(dut, 0xAB); pushTx(dut, 0xCD)
+      dut.issueCmd(addr = 0x28, rw = false, byteCount = 2)
+
+      // inAck = "the next SCL rising edge is an ACK bit" (I2cAutoSlave.scala:277);
+      // require SCL Low so the request engages in the slot and not on a High phase.
+      var w = 0
+      while (w < 8000 && !(dut.slave.inAck.toBoolean && !dut.sclWire.toBoolean)) { cd.waitActiveEdge(1); w += 1 }
+      assert(w < 8000,
+        s"never reached an ACK-slot SCL-Low window (busy=${dut.master.status.busy.toBoolean} byteNum=${dut.master.fsm.byteNum.toInt} bitPos=${dut.master.fsm.bitPos.toInt} inAck=${dut.slave.inAck.toBoolean} err=${dut.master.status.errCode.toInt})")
+      dut.regWriteSlave(0x24, 1)
+      var w2 = 0
+      while (!dut.slave.stretchActive.toBoolean && w2 < 400) { cd.waitActiveEdge(1); w2 += 1 }
+      assert(dut.slave.stretchActive.toBoolean, "stretch must engage in the ACK slot")
+
+      cd.waitActiveEdge(500)
+      assert(dut.master.status.busy.toBoolean, "master must wait for a stretched ACK slot")
+      assert(!dut.sclWire.toBoolean, "SCL must stay Low through the held ACK slot")
+
+      dut.regWriteSlave(0x24, 0)
+      waitForIdle(dut)
+      cd.waitActiveEdge(20)
+      assert(dut.master.status.errCode.toInt == 0,
+        s"err=${dut.master.status.errCode.toInt} (the ACK slot must complete after release)")
+      assert(dut.slave.ram.getBigInt(0).toInt == 0xAB && dut.slave.ram.getBigInt(1).toInt == 0xCD,
+        s"data lost across ACK-slot stretch: RAM[0]=0x${dut.slave.ram.getBigInt(0).toInt}%02X RAM[1]=0x${dut.slave.ram.getBigInt(1).toInt}%02X")
+      assertNoHighTruncation(dut, tHighMin = 20, tag = "ACK-slot stretch")
+    }
+  }
+
+  test("I2cAuto: slave stretches SCL across a byte boundary in READ direction; RX stays complete (sec 3.1.9)") {
+    runSim { dut =>
+      val cd = dut.clockDomain
+      dut.cfgMasterTiming()
+      dut.regWriteMaster(0x2C, 600) // CFG_TIMEOUT on the MASTER bus, > one bit time
+      dut.regWriteSlave(0x1C, 1)
+      regWrite(dut, isMaster = false, addr = 0x00, data = (1 << 7) | 0x28)
+      dut.regWriteSlave(0x04, 0)
+      dut.slave.ram.setBigInt(0, 0x11); dut.slave.ram.setBigInt(1, 0x22); dut.slave.ram.setBigInt(2, 0x33)
+      cd.waitActiveEdge(10)
+
+      dut.issueCmd(addr = 0x28, rw = true, nackLast = true, byteCount = 3)
+
+      // busy rises 1-2 cycles AFTER the CMD write (the trigger pulse is registered).
+      var pre = 0
+      while (!dut.master.status.busy.toBoolean && pre < 500) { cd.waitActiveEdge(1); pre += 1 }
+      assert(dut.master.status.busy.toBoolean, "read transfer never started")
+
+      // Drain the RX FIFO every cycle: a stalled head asserts rxStretch, which reloads
+      // cfg.timeout each cycle (I2cAutoController.scala:867-871) and kills the watchdog.
+      var rx = List.empty[Int]
+      var stretchedAt = -1
+      var w = 0
+      while (dut.master.status.busy.toBoolean && w < 60000) {
+        cd.waitActiveEdge(1); w += 1
+        if (dut.master.rxFifo.io.pop.valid.toBoolean) rx ::= bmbRead(dut.masterRegBus, 0x14, cd) & 0xFF
+        if (stretchedAt < 0 && rx.nonEmpty && !dut.sclWire.toBoolean) {
+          dut.regWriteSlave(0x24, 1)
+          var w2 = 0
+          while (!dut.slave.stretchActive.toBoolean && w2 < 400) { cd.waitActiveEdge(1); w2 += 1 }
+          assert(dut.slave.stretchActive.toBoolean,
+            "stretch must engage across a byte boundary in read direction")
+          // The master must wait, with the line held Low, and then be released.
+          cd.waitActiveEdge(200)
+          assert(dut.master.status.busy.toBoolean && !dut.sclWire.toBoolean,
+            s"master must stall while the slave holds SCL Low (busy=${dut.master.status.busy.toBoolean} scl=${dut.sclWire.toBoolean})")
+          dut.regWriteSlave(0x24, 0)
+          stretchedAt = w
+        }
+      }
+      assert(stretchedAt >= 0, "stretch never engaged after the first byte (cross-byte window missed)")
+      cd.waitActiveEdge(20)
+
+      assert(dut.master.status.errCode.toInt == 0, s"err=${dut.master.status.errCode.toInt}")
+      val got = rx.reverse
+      assert(got == List(0x11, 0x22, 0x33),
+        s"RX across a cross-byte stretch = ${got.map(v => f"0x$v%02X")}, expected List(0x11, 0x22, 0x33)")
+      assertNoHighTruncation(dut, tHighMin = 20, tag = "cross-byte read stretch")
     }
   }
 
