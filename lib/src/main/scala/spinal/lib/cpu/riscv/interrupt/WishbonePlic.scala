@@ -1,21 +1,22 @@
-package spinal.lib.misc.plic
+package spinal.lib.cpu.riscv.interrupt
 
 import spinal.core._
-import spinal.lib.bus.amba4.axilite._
 import spinal.lib._
+import spinal.lib.bus.wishbone._
 
-class AxiLite4Plic(sourceCount : Int, targetCount : Int) extends Component{
+//Interrupt 0 can't be used
+class WishbonePlic(sourceCount : Int, targetCount : Int) extends Component{
   val priorityWidth = 2
   val plicMapping = PlicMapping.sifive
   import plicMapping._
 
   val io = new Bundle {
-    val bus = slave(AxiLite4(AxiLite4Config(22, 32)))
+    val bus = slave(Wishbone(WishboneConfig(22-2, 32)))
     val sources = in Bits (sourceCount bits)
     val targets = out Bits (targetCount bits)
   }
 
-  val gateways = (for ((source, id) <- (io.sources.asBools, 1 to sourceCount).zipped) yield PlicGatewayActiveHigh(
+  val gateways = (for ((source, id) <- (io.sources.asBools, 1 until sourceCount).zipped) yield PlicGatewayActiveHigh(
     source = source,
     id = id,
     priorityWidth = priorityWidth
@@ -29,7 +30,7 @@ class AxiLite4Plic(sourceCount : Int, targetCount : Int) extends Component{
 
   io.targets := targets.map(_.iep).asBits
 
-  val bus = new AxiLite4SlaveFactory(io.bus)
+  val bus = WishboneSlaveFactory(io.bus)
   val mapping = PlicMapper(bus, plicMapping)(
     gateways = gateways,
     targets = targets
