@@ -68,7 +68,7 @@ class AttributeFlag(name: String, kind: AttributeKind = DEFAULT_ATTRIBUTE) exten
 
 
 object Verilator{
-  object public extends AttributeFlag("verilator public", COMMENT_ATTRIBUTE){
+  object public extends AttributeFlag("verilator public_flat_rw", COMMENT_ATTRIBUTE){
     override def isLanguageReady(language: Language) : Boolean = language == Language.VERILOG || language == Language.SYSTEM_VERILOG
   }
 
