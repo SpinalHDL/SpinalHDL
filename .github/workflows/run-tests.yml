@@ -21,14 +21,14 @@ jobs:
       scala_version: '2.12.18'
       runner_os: 'Linux'
       github_sha: ${{ github.sha }}
-      docker_image_version: 'v1.4.0'
+      docker_image_version: 'v1.5.0-scala-2.12'
 
   scaladoc:
     needs: run-test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      image: ghcr.io/spinalhdl/docker:v1.4.0
+      image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
     steps:
     - uses: actions/checkout@v3
     - uses: ./.github/actions/get-compiled
