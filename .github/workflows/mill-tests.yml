@@ -17,7 +17,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - name: Get submodules
@@ -35,7 +35,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -46,7 +46,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -57,7 +57,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -69,7 +69,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -80,7 +80,7 @@ jobs:
           runs-on: ubuntu-latest
           timeout-minutes: 90
           container:
-            image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+            image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
           steps:
           - uses: actions/checkout@v3
           - uses: ./.github/actions/get-compiled
@@ -91,7 +91,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -102,7 +102,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -113,7 +113,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -124,7 +124,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -135,7 +135,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 120
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -147,7 +147,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 90
         container:
-          image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+          image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
         steps:
         - uses: actions/checkout@v3
         - uses: ./.github/actions/get-compiled
@@ -159,7 +159,7 @@ jobs:
           runs-on: ubuntu-latest
           timeout-minutes: 90
           container:
-            image: ghcr.io/spinalhdl/docker:v1.5.0-scala-2.12
+            image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
           steps:
           - uses: actions/checkout@v3
           - uses: ./.github/actions/get-compiled
