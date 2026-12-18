@@ -23,7 +23,7 @@ case class SwdDmTestTop(dpidr : BigInt, apIdr : BigInt) extends Component {
   }
 
   val dm = DebugModule(DebugModuleParameter(
-    version     = p.version + 1,
+    version     = DebugModuleParameter.specVersion1_0,
     harts       = 1,
     progBufSize = 2,
     datacount   = 1,
@@ -161,7 +161,7 @@ class DebugTransportModuleSwdTest extends SpinalAnyFunSuite {
 
   sim("dmstatus read over SWD") { h =>
     val dmstatus = h.dmiRead(0x11)
-    assert((dmstatus & 0xF) == 2, s"dmstatus.version, got 0x${dmstatus.toString(16)}")
+    assert((dmstatus & 0xF) == 3, s"dmstatus.version, got 0x${dmstatus.toString(16)}")
     assert(((dmstatus >> 7) & 1) == 1, "dmstatus.authenticated must be set")
   }
 

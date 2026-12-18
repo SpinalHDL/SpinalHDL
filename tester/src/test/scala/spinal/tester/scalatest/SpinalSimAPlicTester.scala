@@ -7,7 +7,7 @@ import spinal.sim._
 import spinal.lib._
 import spinal.lib.bus.misc.SizeMapping
 import spinal.lib.bus.tilelink
-import spinal.lib.misc.aia._
+import spinal.lib.cpu.riscv.interrupt._
 import spinal.lib.misc._
 import spinal.lib.sim._
 

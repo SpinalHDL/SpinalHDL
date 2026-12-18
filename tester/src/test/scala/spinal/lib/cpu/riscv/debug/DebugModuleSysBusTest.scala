@@ -22,7 +22,7 @@ case class DebugModuleSysBusTestTop() extends Component {
   }
 
   val dm = DebugModule(DebugModuleParameter(
-    version     = 2,
+    version     = DebugModuleParameter.specVersion1_0,
     harts       = 1,
     progBufSize = 2,
     datacount   = 1,
