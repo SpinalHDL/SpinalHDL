@@ -22,3 +22,4 @@ jobs:
       runner_os: 'Linux'
       github_sha: ${{ github.sha }}
       docker_image_version: 'v1.5.1-scala-2.13'
+      cache_dependencies: true

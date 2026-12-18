@@ -15,6 +15,13 @@ on:
         required: true
         type: string
         description: Specify the Docker image version tag to use for all jobs
+      cache_dependencies:
+        type: boolean
+        default: false
+
+env:
+  BUILD_TOOL: sbt
+  SCALA_VERSION: ${{ inputs.scala_version }}
 
 jobs:
   compile:
@@ -27,13 +34,29 @@ jobs:
     - name: Get submodules
       shell: bash
       run: git submodule update --init --recursive
+    - name: Cache sbt boot dependencies
+      if: inputs.cache_dependencies
+      uses: actions/cache@v5
+      with: &sbt
+        key: sbt-${{ hashFiles('project/build.properties') }}
+        # Only downloaded JARs. Compiled Zinc bridges live in deeper subdirectories.
+        path: |
+          /sbt/.sbt/boot/scala-*/lib/*.jar
+          /sbt/.sbt/boot/scala-*/org.scala-sbt/sbt/*/*.jar
+    - name: Cache Coursier dependencies
+      if: inputs.cache_dependencies
+      uses: actions/cache@v5
+      with: &coursier
+        key: coursier-scala-${{ inputs.scala_version }}-${{ hashFiles('build.sbt', 'project/*.sbt', 'project/build.properties', 'project/*.scala', 'project/version.conf') }}
+        restore-keys: coursier-scala-${{ inputs.scala_version }}-
+        path: /sbt/.cache/coursier/v1
     - run: sbt ++${{ inputs.scala_version }} compile
     - run: sbt ++${{ inputs.scala_version }} Test/compile
     - uses: actions/cache/save@v3
       with:
         path: |
           **/
-        key: ${{ inputs.runner_os }}-compiled-${{ inputs.github_sha }}
+        key: ${{ inputs.runner_os }}-compiled-${{ env.BUILD_TOOL }}-${{ env.SCALA_VERSION }}-${{ inputs.github_sha }}
 
   idslplugin-test:
     needs: compile
@@ -43,6 +66,16 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - &cache-sbt
+      name: Restore sbt boot dependencies
+      if: inputs.cache_dependencies
+      uses: actions/cache/restore@v5
+      with: *sbt
+    - &cache-coursier
+      name: Restore Coursier dependencies
+      if: inputs.cache_dependencies
+      uses: actions/cache/restore@v5
+      with: *coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} idslplugin/test
 
@@ -54,6 +87,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} idslpayload/test
 
@@ -65,6 +100,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.core.* -- -l spinal.tester.formal -l spinal.tester.psl'
 
@@ -76,6 +113,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.core.* -- -n spinal.tester.formal'
 
@@ -87,6 +126,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.core.* -- -n spinal.tester.psl'
 
@@ -98,6 +139,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} sim/test
 
@@ -111,6 +154,8 @@ jobs:
       VM_DEFAULT_RULES: "0"  # Disable precompiled header files
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.tester.* -- -l spinal.tester.formal -l spinal.tester.psl'
 
@@ -122,6 +167,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.tester.* -- -n spinal.tester.formal'
 
@@ -133,6 +180,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.tester.* -- -n spinal.tester.psl'
 
@@ -146,6 +195,8 @@ jobs:
       VM_DEFAULT_RULES: "0"  # Disable precompiled header files
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.lib.* -- -l spinal.tester.formal -l spinal.tester.psl'
 
@@ -157,6 +208,8 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.lib.* -- -n spinal.tester.formal'
 
@@ -168,5 +221,7 @@ jobs:
       image: ghcr.io/spinalhdl/docker:${{ inputs.docker_image_version }}
     steps:
     - uses: actions/checkout@v3
+    - *cache-sbt
+    - *cache-coursier
     - uses: ./.github/actions/get-compiled
     - run: sbt ++${{ inputs.scala_version }} 'tester/testOnly spinal.lib.* -- -n spinal.tester.psl'
