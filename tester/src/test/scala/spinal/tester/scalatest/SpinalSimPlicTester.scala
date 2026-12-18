@@ -6,7 +6,7 @@ import spinal.core.sim._
 import spinal.lib._
 import spinal.lib.bus.amba3.apb.sim.Apb3Driver
 import spinal.lib.bus.amba3.apb.{Apb3, Apb3SlaveFactory}
-import spinal.lib.misc.plic.{PlicGatewayActiveHigh, PlicMapper, PlicMapping, PlicTarget}
+import spinal.lib.cpu.riscv.interrupt.{PlicGatewayActiveHigh, PlicMapper, PlicMapping, PlicTarget}
 import spinal.lib.sim._
 import spinal.sim._
 

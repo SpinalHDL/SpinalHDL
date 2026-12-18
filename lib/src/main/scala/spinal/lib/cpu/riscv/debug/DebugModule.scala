@@ -15,6 +15,13 @@ case class DebugModuleParameter(var version : Int,
                                 var hartsConfig : Seq[DebugModuleCpuConfig],
                                 var withSysBus: Boolean = false)
 
+object DebugModuleParameter {
+  /** `dmstatus.version` for Debug Spec 1.0. Independent of `dtmcs.version`.
+    * Debug Spec 0.13 (value 2) is not implemented.
+    */
+  val specVersion1_0 = 3
+}
+
 
 object DebugDmToHartOp extends SpinalEnum{
   val DATA, EXECUTE, REG_WRITE, REG_READ = newElement()
@@ -51,8 +58,19 @@ case class DebugHartBus() extends Bundle with IMasterSlave {
   }
 }
 
-object DebugModuleCmdErr extends SpinalEnum(binarySequential){
+object DebugModuleCmdErr extends SpinalEnum {
   val NONE, BUSY, NOT_SUPPORTED, EXCEPTION, HALT_RESUME, BUS, OTHER = newElement()
+  // Debug Spec 1.0 abstractcs.cmderr: 6 is reserved, 7 is "other".
+  // binarySequential would number OTHER as 6.
+  defaultEncoding = SpinalEnumEncoding("cmderr")(
+    NONE -> 0,
+    BUSY -> 1,
+    NOT_SUPPORTED -> 2,
+    EXCEPTION -> 3,
+    HALT_RESUME -> 4,
+    BUS -> 5,
+    OTHER -> 7
+  )
 }
 
 case class DebugSysBusCmd() extends Bundle{
@@ -79,6 +97,12 @@ case class DebugSysBus() extends Bundle with IMasterSlave{
 
 object DebugModule{
   val CSR_DATA = 0x7B4
+  // Component's constructor registers a toplevel, so reject 0.13 before `new`.
+  def apply(p : DebugModuleParameter): DebugModule = {
+    require(p.version == DebugModuleParameter.specVersion1_0,
+      s"DebugModule implements Debug Spec 1.0 only; dmstatus.version must be ${DebugModuleParameter.specVersion1_0} (got ${p.version})")
+    new DebugModule(p)
+  }
   def csrr(dataId : Int, regId : UInt) = B(0x00002073 | (CSR_DATA + dataId << 20), 32 bits) | (regId.asBits << 7).resized
   def csrw(dataId : Int, regId : UInt) = B(0x00001073 | (CSR_DATA + dataId << 20), 32 bits) | (regId.asBits << 15).resized
   def ebreak() = B(0x00100073, 32 bits)
@@ -118,6 +142,8 @@ case class DebugModule(p : DebugModuleParameter) extends Component{
       val ackhavereset = factory.setOnSet(False, 0x10, 28)
 
       val hartSelAarsizeLimit = p.hartsConfig.map(v => U(log2Up(v.xlen/8))).read(hartSel.resized)
+      val hartSelHasFpu = p.hartsConfig.map(v => (if(v.flen != 0) True else False)).read(hartSel.resized)
+      val hartSelFpuRegAccess = p.hartsConfig.map(v => (if(v.withFpuRegAccess) True else False)).read(hartSel.resized)
       val hartSelAarsizeLimitF = p.hartsConfig.map(v => U(log2Up(if(v.withFpuRegAccess) v.flen/8 else 0))).read(hartSel.resized)
 
       val harts = for((bus, hartId) <- io.harts.zipWithIndex) yield new Area{
@@ -359,18 +385,25 @@ case class DebugModule(p : DebugModuleParameter) extends Component{
 
     val dataX = new Area{
       val readMem = Mem.fill(p.datacount)(Bits(32 bits))
-      readMem.write(
-        address = fromHarts.address.resized,
-        data = fromHarts.data,
-        enable = fromHarts.valid
-      )
 
       val trigged = False
+      // A debugger write accepted by the DM, i.e. while no abstract command is running.
+      val hostWrite = False
       val cmdAddress = (io.ctrl.cmd.address - 4).resize(log2Up(p.datacount) bits)
+
+      // The debugger reads readMem, so its own writes have to land there as well as in the hart.
+      // The hart has priority: it only writes while a command is busy, when hostWrite is blocked.
+      readMem.write(
+        address = fromHarts.valid ? fromHarts.address.resize(log2Up(p.datacount) bits) | cmdAddress,
+        data = fromHarts.valid ? fromHarts.data | io.ctrl.cmd.data,
+        enable = fromHarts.valid || hostWrite
+      )
+
       when(io.ctrl.cmd.valid && io.ctrl.cmd.address >= 0x04 &&  io.ctrl.cmd.address < 0x04 + p.datacount){
         trigged := True
+        hostWrite := io.ctrl.cmd.write && !abstractcs.busy
 
-        toHarts.valid   setWhen(io.ctrl.cmd.write && !abstractcs.busy)
+        toHarts.valid   setWhen(hostWrite)
         toHarts.op      := DebugDmToHartOp.DATA
         toHarts.address := cmdAddress.resized
         toHarts.data    := io.ctrl.cmd.data
@@ -418,9 +451,19 @@ case class DebugModule(p : DebugModuleParameter) extends Component{
           val aarsize = UInt(3 bits)
         }
         val args = data.as(Args())
-        val regnoMsk = if(withFpuAccess) 6 else 5
-        val transferFloat = args.regno(5)
-        val notSupported = args.aarsize > (transferFloat ? dmcontrol.hartSelAarsizeLimitF | dmcontrol.hartSelAarsizeLimit) || args.aarpostincrement || args.transfer && args.regno(regnoMsk, 16-regnoMsk bits) =/= 0x1000 >> regnoMsk
+        val transferInteger = args.regno(15 downto 5) === 0x80 // 0x1000..0x101f
+        val transferFloat = args.regno(15 downto 5) === 0x81 // 0x1020..0x103f
+        // A missing FPR is an exception, not an unsupported abstract-access path.
+        // FLEN describes register existence; withFpuRegAccess describes DM support.
+        val missingRegister = args.transfer && transferFloat && !dmcontrol.hartSelHasFpu
+        val unsupportedOptions = data(23) || args.aarpostincrement ||
+          args.transfer && (args.aarsize < 2 || args.aarsize > 4)
+        // With transfer=0 neither regno nor aarsize participates in the command.
+        // CSR/custom abstract access remains optional and unsupported here.
+        val notSupported = unsupportedOptions || args.transfer && (
+          (!transferInteger && !transferFloat) ||
+          (transferFloat && !dmcontrol.hartSelFpuRegAccess) ||
+          args.aarsize > (transferFloat ? dmcontrol.hartSelAarsizeLimitF | dmcontrol.hartSelAarsizeLimit))
       }
 
       val request = commandRequest || abstractAuto.trigger
@@ -449,7 +492,9 @@ case class DebugModule(p : DebugModuleParameter) extends Component{
         goto(IDLE)
         switch(data(31 downto 24)) {
           is(0) { //access register
-            when(access.notSupported) {
+            when(access.missingRegister && !access.unsupportedOptions) {
+              abstractcs.error := DebugModuleCmdErr.EXCEPTION
+            } elsewhen(access.notSupported) {
               abstractcs.error := DebugModuleCmdErr.NOT_SUPPORTED
             } otherwise {
               when(access.args.postExec){

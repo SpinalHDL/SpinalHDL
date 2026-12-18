@@ -6,8 +6,7 @@ import spinal.lib._
 import spinal.core._
 import spinal.core.fiber._
 import spinal.lib.bus.amba3.apb.Apb3Config
-import spinal.lib.misc.{BmbClint, Clint}
-import spinal.lib.misc.plic.{PlicGateway, PlicGatewayActiveHigh, PlicMapper, PlicMapping, PlicTarget}
+import spinal.lib.cpu.riscv.interrupt.{BmbClint, Clint, PlicGateway, PlicGatewayActiveHigh, PlicMapper, PlicMapping, PlicTarget}
 
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
