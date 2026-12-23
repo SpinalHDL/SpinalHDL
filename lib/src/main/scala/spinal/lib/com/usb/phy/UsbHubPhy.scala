@@ -619,7 +619,7 @@ case class UsbLsFsPhy(portCount : Int, sim : Boolean = false) extends Component 
         } elsewhen(ctrl.disable.valid){
           goto(DISABLED)
         } elsewhen(ctrl.reset.valid){
-          when(!resetInProgress) {
+          when(!resetInProgress && !isActive(POWER_OFF) && !isActive(DISCONNECTED)) { //Report the connection first
             when(filter.io.filtred.dm =/= filter.io.filtred.dp) {
               portLowSpeed := !filter.io.filtred.d
               goto(RESETTING)
