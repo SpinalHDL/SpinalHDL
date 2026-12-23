@@ -535,6 +535,35 @@ class SwitchStatement(var value: Expression) extends TreeStatement{
     }
   }
 
+  /** Replace this switch by the content of the only branch it can take.
+    *
+    * This is for a switch whose value is a constant that matches every key, like an enum with a single element.
+    */
+  def inlineOnlyBranch(): Unit = {
+    val branches = elements.map(_.scopeStatement) ++ Option(defaultScope)
+    val taken    = elements.find(_.keys.nonEmpty).map(_.scopeStatement).getOrElse(defaultScope)
+
+    // The other branches are never reached, so their assignments must not stay on the signals
+    val toRemove = ArrayBuffer[Statement]()
+    branches.filter(_ != taken).foreach(_.walkStatements(toRemove += _))
+    toRemove.foreach(_.removeStatement())
+
+    if(taken != null) {
+      var previous: Statement = this
+      taken.foreachStatements{ s =>
+        s.removeStatementFromScope()
+        previous.insertNext(s)
+        previous = s
+        s match {
+          // In the switch it could override a default value, keep that legal
+          case s: DataAssignmentStatement => s.finalTarget.addTag(allowAssignmentOverride)
+          case _ =>
+        }
+      }
+    }
+    removeStatement()
+  }
+
   def isFullyCoveredWithoutDefault: Boolean ={
     object Exclusion{
       def apply(size: BigInt): Exclusion = {

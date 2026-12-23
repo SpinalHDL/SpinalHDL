@@ -2388,6 +2388,8 @@ class PhaseCompletSwitchCases extends PhaseNetlist{
   override def impl(pc: PhaseContext): Unit = {
     import pc._
 
+    val toInline = ArrayBuffer[SwitchStatement]()
+
     walkStatements{
       case s: SwitchStatement =>
         var failed = false
@@ -2425,8 +2427,16 @@ class PhaseCompletSwitchCases extends PhaseNetlist{
           s.defaultScope = s.elements.last.scopeStatement
           s.elements.remove(s.elements.length - 1)
         }
+        s.value match {
+          // PhaseSimplifyNodes removed the signals of those enums, so nothing can refer to them anymore
+          case value: EnumEncoded if value.getDefinition.elements.size < 2 => toInline += s
+          case _ =>
+        }
       case _ =>
     }
+
+    // Nested switches come after their parent, so start with them
+    toInline.reverseIterator.foreach(_.inlineOnlyBranch())
   }
 }
 
