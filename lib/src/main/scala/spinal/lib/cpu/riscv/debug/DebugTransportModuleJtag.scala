@@ -47,7 +47,8 @@ class DebugTransportModuleJtag(p : DebugTransportModuleParameter,
       val dmiHardReset = dtmcs.updateData(17) && dtmcs.updateValid || tap.isReseting()
       val dmiReset     = dtmcs.updateData(16) && dtmcs.updateValid || tap.isReseting()
       val dmiCmd       = False
-      when(dmi.updateValid){
+      // BUSY and FAILED are sticky, scans are ignored until they get cleared by dmireset / dtmhardreset
+      when(dmi.updateValid && dmiStat.value === DebugCaptureOp.SUCCESS){
         switch(dmi.updateData.op){
           is(DebugUpdateOp.NOP){ }
           is(DebugUpdateOp.READ){ dmiCmd := True }
@@ -73,6 +74,8 @@ class DebugTransportModuleJtag(p : DebugTransportModuleParameter,
 
     val rspLogic = new Area{
       val buffer = Reg(Bits(32 bits))
+      val address = RegNextWhen(dmiCmd.address, dmiCmd.valid)
+      when(trigger.dmiHardReset){ address := 0 }
       when(dmiRsp.fire){
         buffer := dmiRsp.data
         when(dmiRsp.error){ dmiStat.failure := True }
@@ -80,7 +83,7 @@ class DebugTransportModuleJtag(p : DebugTransportModuleParameter,
 
       dmi.captureData.op   := dmiStat.value.getAheadValue()
       dmi.captureData.data := buffer
-      dmi.captureData.padding := 0
+      dmi.captureData.address := address
       when(dmi.captureValid && pending){
         dmiStat.busy := True
       }

@@ -22,7 +22,7 @@ case class DebugUpdate(addressWidth : Int) extends Bundle{
 case class DebugCapture(addressWidth : Int) extends Bundle{
   val op = DebugCaptureOp()
   val data = Bits(32 bits)
-  val padding = UInt(addressWidth bits)
+  val address = UInt(addressWidth bits)
 }
 
 case class DebugCmd(addressWidth : Int) extends Bundle{
