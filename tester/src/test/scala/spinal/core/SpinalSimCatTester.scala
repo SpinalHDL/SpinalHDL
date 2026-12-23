@@ -160,6 +160,28 @@ class SpinalSimCatTester extends SpinalSimFunSuite {
     }
   }
 
+  test("wide_reversed") {
+    // Tests concatenations which are wide enough to be split by cutLongExpressions
+    SimConfig.doSim(new Component {
+      val a = in Bits (300 bits)
+      val b = in Vec (Bits(3 bits), 70)
+      val aReversed = out(a.reversed)
+      val nested = out(a.reversed ## b.asBits)
+    }) { dut =>
+      dut.clockDomain.forkStimulus(10)
+      for (_ <- 0 until 100) {
+        dut.a.randomize()
+        dut.b.foreach(_.randomize())
+        dut.clockDomain.waitSampling()
+        val a = dut.a.toBigInt
+        val expected = (0 until 300).filter(a.testBit).map(i => BigInt(1) << (299 - i)).sum
+        val packed = dut.b.zipWithIndex.map { case (e, i) => e.toBigInt << (3 * i) }.sum
+        assert(dut.aReversed.toBigInt == expected)
+        assert(dut.nested.toBigInt == ((expected << 210) | packed))
+      }
+    }
+  }
+
   test("mixed_width") {
     // Tests that concatenating signals of different widths works
     SimConfig.doSim(new Component {

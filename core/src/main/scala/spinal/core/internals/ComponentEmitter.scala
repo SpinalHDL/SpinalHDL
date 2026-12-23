@@ -509,8 +509,10 @@ abstract class ComponentEmitter {
             newDeepBuffer.clear()
             size += oldDeepBuffer.length
             if (size >= maximalDepth) {
-              size = 0
               expressionToWrap ++= oldDeepBuffer
+              //Each wrapped expression is emitted on its own, so each one gets its own budget
+              oldDeepBuffer.foreach(walk)
+              return
             }
 
             oldDeepBuffer.foreach { expression =>

@@ -1663,10 +1663,10 @@ end
 
   def operatorImplAsCat(e: Operator.Bits.Cat): String = {
     def collectOperands(e: Expression): List[String] = e match {
-      case cat: Operator.Bits.Cat => collectOperands(cat.left) ::: collectOperands(cat.right)
-      case other                  => List(emitExpression(other))
+      case cat: Operator.Bits.Cat if !wrappedExpressionToName.contains(cat) => collectOperands(cat.left) ::: collectOperands(cat.right)
+      case other                                                            => List(emitExpression(other))
     }
-    "{" + collectOperands(e).mkString(",") + "}"
+    "{" + (collectOperands(e.left) ::: collectOperands(e.right)).mkString(",") + "}"
   }
 
   def operatorImplAsNoTransformation(func: Cast): String = {
