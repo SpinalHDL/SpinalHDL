@@ -866,6 +866,127 @@ class SpinalSimUsbHostTester extends SpinalAnyFunSuite{
       println(simTime())
     }
   }
+
+  def singlePortParameter(noPowerSwitching : Boolean) = UsbOhciParameter(
+    noPowerSwitching = noPowerSwitching,
+    powerSwitchingMode = false,
+    noOverCurrentProtection = true,
+    powerOnToPowerGoodTime = 10,
+    dataWidth = 64,
+    portsConfig = List(OhciPortParameter())
+  )
+
+  //UsbOhci alone, operational, with a device connected on its only port and a PHY which never answers
+  def testPort(name : String, noPowerSwitching : Boolean)(body : (UsbOhci, BmbDriver) => Unit) = test(name){
+    val cdCfg = ClockDomainConfig(resetKind = ASYNC)
+    SimConfig.withConfig(SpinalConfig(defaultConfigForClockDomains = cdCfg)).compile(UsbOhci(singlePortParameter(noPowerSwitching), BmbParameter(
+      addressWidth = 12,
+      dataWidth = 32,
+      sourceWidth = 0,
+      contextWidth = 0,
+      lengthWidth = 2
+    ))).doSim(seed = 42){dut =>
+      val port = dut.io.phy.ports(0)
+      dut.io.dma.cmd.ready #= false
+      dut.io.dma.rsp.valid #= false
+      dut.io.phy.tick #= false
+      dut.io.phy.txEop #= false
+      dut.io.phy.rx.flow.valid #= false
+      dut.io.phy.rx.active #= false
+      dut.io.phy.overcurrent #= false
+      port.connect #= false
+      port.disconnect #= false
+      port.overcurrent #= false
+      port.lowSpeed #= false
+      port.remoteResume #= false
+      port.reset.ready #= false
+      port.suspend.ready #= false
+      port.resume.ready #= false
+
+      dut.clockDomain.forkStimulus(10)
+      val ctrl = BmbDriver(dut.io.ctrl, dut.clockDomain)
+      dut.clockDomain.waitSampling(10)
+
+      ctrl.write(2 << 6, UsbOhci.HcControl) //UsbOperational
+      ctrl.write(1 << 16, UsbOhci.HcRhStatus) //SetGlobalPower
+      port.connect #= true
+      dut.clockDomain.waitSampling()
+      port.connect #= false
+      dut.clockDomain.waitSampling(2)
+      assert((ctrl.read(UsbOhci.HcRhPortStatus) & 1) == 1)
+
+      body(dut, ctrl)
+    }
+  }
+
+  testPort("port_hardware_reset", noPowerSwitching = false){(dut, ctrl) =>
+    val port = dut.io.phy.ports(0)
+    ctrl.write(1 << 2, UsbOhci.HcRhPortStatus) //SetPortSuspend
+    ctrl.write(1 << 3, UsbOhci.HcRhPortStatus) //ClearSuspendStatus
+    ctrl.write(1 << 4, UsbOhci.HcRhPortStatus) //SetPortReset
+    dut.clockDomain.waitSampling(2)
+
+    val toPhy = List(port.power, port.suspend.valid, port.resume.valid, port.reset.valid)
+    toPhy.foreach(e => assert(e.toBoolean, s"${e.getName()} should be set"))
+
+    //No clock edge needed
+    dut.clockDomain.assertReset()
+    sleep(1)
+    toPhy.foreach(e => assert(!e.toBoolean, s"${e.getName()} should be cleared by the reset"))
+  }
+
+  //A PHY running on a slower clock could miss a short power drop and never report the device again
+  testPort("port_soft_reset", noPowerSwitching = true){(dut, ctrl) =>
+    dut.clockDomain.onSamplings(assert(dut.io.phy.ports(0).power.toBoolean))
+    ctrl.write(1, UsbOhci.HcCommandStatus) //HostControllerReset
+    dut.clockDomain.waitSampling(100)
+    assert((ctrl.read(UsbOhci.HcRhPortStatus) & 1) == 1)
+  }
+
+  test("port_off"){
+    val cdCfg = ClockDomainConfig(resetKind = SYNC)
+    SimConfig.withConfig(SpinalConfig(defaultConfigForClockDomains = cdCfg, defaultClockDomainFrequency = FixedFrequency(100 MHz))).compile(new UsbOhciTbTop(singlePortParameter(noPowerSwitching = false))).doSim(seed = 42){dut =>
+      val utils = new TesterUtils(dut)
+      import utils._
+
+      SimTimeout(50e-3*1e12 toLong)
+      def portPower(on : Boolean) = ctrl.write(if(on) 1 << 16 else 1 << 0, UsbOhci.HcRhStatus)
+      def usbOperational(on : Boolean) = ctrl.write(if(on) USB_OPERATIONAL else 0, hcControl)
+
+      val hcca = HCCA(malloc)
+      hcca.save(ram)
+      ctrl.write(hcca.address, hcHCCA)
+      devices(0).allowSporadicReset = true //The PHY drives SE0 while the port is off
+      usbOperational(true)
+      portPower(true)
+
+      //UsbReset turns the port off too
+      for((name, portOn) <- List[(String, Boolean => Unit)]("power" -> portPower, "usbReset" -> usbOperational)){
+        devices(0).connect(lowSpeed = false)
+        waitConnected(0)
+
+        portOn(false)
+        dut.clockDomain.waitSampling(1000)
+        portAgents(0).connected = false
+        dut.clockDomain.waitSampling(1000)
+        portOn(true)
+        dut.clockDomain.waitSampling(100000) //1 ms, longer than the PHY connection debounce
+        assert(!getCurrentConnectStatus(0), s"Still connected after $name")
+
+        //Turned off in the middle of a port reset, the device has to come back
+        devices(0).connect(lowSpeed = false)
+        waitConnected(0)
+        devices(0).frameNumber = -1
+        setPortReset(0)
+        dut.clockDomain.waitSampling(1000)
+        portOn(false)
+        dut.clockDomain.waitSampling(1000)
+        portOn(true)
+        waitConnected(0)
+        waitPortReset(0)
+      }
+    }
+  }
 }
 
 
