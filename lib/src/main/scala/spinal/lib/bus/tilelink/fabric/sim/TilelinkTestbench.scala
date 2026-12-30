@@ -18,7 +18,6 @@ import spinal.sim.{SimError, SimThread}
 
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
-import scala.compat.Platform.EOL
 import scala.util.{Failure, Success, Try}
 import scala.collection.Seq
 
@@ -67,7 +66,9 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
       }
     } match {
       case Success(_) =>
-      case Failure(e) => errors ++= s"$separator$name FAILED !!! with :\n" + e + EOL + e.getStackTrace().mkString("", EOL, EOL) + separator
+      case Failure(e) =>
+        val eol = System.lineSeparator()
+        errors ++= s"$separator$name FAILED !!! with :\n" + e + eol + e.getStackTrace().mkString("", eol, eol) + separator
     }
   }
 

@@ -976,7 +976,7 @@ class StreamArbiterFactory {
   }
 
   /** Build the arbitered [[Stream]] from a variable number [[Stream]] as arguments */
-  def onArgs[T <: Data](inputs: Stream[T]*): Stream[T] = on(inputs.seq)
+  def onArgs[T <: Data](inputs: Stream[T]*): Stream[T] = on(inputs)
 
   /** Build the arbitered [[Stream]] from a `Seq` of [[Stream]] */
   def on[T <: Data](inputs: Seq[Stream[T]]): Stream[T] = {
@@ -1418,7 +1418,7 @@ object StreamJoin {
     combined
   }
   
-  def arg(sources : Stream[_]*) : Event = apply(sources.seq)
+  def arg(sources : Stream[_]*) : Event = apply(sources)
 
   /** Join streams, but ignore the payload of the input streams. */
   def apply(sources: Seq[Stream[_]]): Event = {
