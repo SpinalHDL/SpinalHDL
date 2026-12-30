@@ -74,7 +74,7 @@ abstract class VpiBackend(val config: VpiBackendConfig) extends Backend {
 
   CFLAGS += " " + includes.map(path =>
     if (isWindows)
-      '"' + path + '"'
+      "\"" + path + "\""
     else
       path
   ).map(path => s"-I$path").mkString(" ") + " "

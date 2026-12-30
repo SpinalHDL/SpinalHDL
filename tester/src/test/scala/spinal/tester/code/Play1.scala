@@ -2123,7 +2123,7 @@ object vhd_dirext_play {
 
     val writer = new PrintWriter(new File("in.txt"))
     for (i <- 0 until 1000000) {
-      writer.write(i + "\n")
+      writer.write(s"$i\n")
     }
     writer.flush()
     writer.close()
@@ -2194,7 +2194,7 @@ object vhd_stdio_play2 {
     var bufferIndex = 0
     var lastTime = System.nanoTime()
     for (i <- 0 until 100 * 1000) {
-      in.write(i + "\n" getBytes "UTF-8")
+      in.write(s"$i\n".getBytes("UTF-8"))
       in.flush()
       var done = false
       while (!done) {
@@ -2283,7 +2283,7 @@ object vhd_stdio_play3 {
     in.flush()
     Thread.sleep(2000)
     for (i <- 0 until 100 * 1000) {
-      in.write(i + "\n" getBytes "UTF-8")
+      in.write(s"$i\n".getBytes("UTF-8"))
       in.flush()
       var done = false
       //  while (!done) {
@@ -3002,7 +3002,7 @@ object PlayScala {
       var startTime = 0L
       var size = 10;
       def start(): Unit = startTime = System.nanoTime()
-      def end(message: String): Unit = println((System.nanoTime() - startTime) * 1e-6 + " ms " + message);
+      def end(message: String): Unit = println(s"${(System.nanoTime() - startTime) * 1e-6} ms $message");
       val set = scala.collection.mutable.HashSet[Entry]()
       val dummy = new Entry()
 

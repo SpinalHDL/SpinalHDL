@@ -10,7 +10,7 @@ object Bench {
       val startAt = System.nanoTime
       testbench
       val endAt = System.nanoTime
-      System.out.println((endAt - startAt) * 1e-6 + " ms " + 1.0/((endAt - startAt) * 1e-9)*factor + " hz" )
+      System.out.println(s"${(endAt - startAt) * 1e-6} ms ${1.0 / ((endAt - startAt) * 1e-9) * factor} hz")
       retry += 1;
     }
   }
@@ -24,7 +24,7 @@ object BenchSim {
       val startAt = System.nanoTime
       testbench
       val endAt = System.nanoTime
-      System.out.println((endAt - startAt) * 1e-6 + " ms " + 1.0/((endAt - startAt) * 1e-9)*factor + " hz" )
+      System.out.println(s"${(endAt - startAt) * 1e-6} ms ${1.0 / ((endAt - startAt) * 1e-9) * factor} hz")
       retry += 1;
     }
   }

@@ -31,7 +31,7 @@ class SpinalSimTesterTest extends SpinalAnyFunSuite {
     import env._
 
     test(prefix + "a"){
-      println(SimConfig._backend + " " + durationFactor)
+      println(String.valueOf(SimConfig._backend) + " " + durationFactor)
     }
   }
 }

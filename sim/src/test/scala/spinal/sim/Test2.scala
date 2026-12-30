@@ -14,7 +14,7 @@ object Bench {
       val startAt = System.nanoTime
       testbench
       val endAt = System.nanoTime
-      System.out.println((endAt - startAt) * 1e-6 + " ms")
+      System.out.println(s"${(endAt - startAt) * 1e-6} ms")
       retry += 1;
     }
   }

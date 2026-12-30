@@ -7,7 +7,7 @@ import spinal.core.SFix
  */
 package object temp {
   implicit class SFixPimper(sfix : SFix){
-    def miaou(x : Int) = println(sfix + " " + x)
+    def miaou(x : Int) = println(String.valueOf(sfix) + " " + x)
   }
   def a  = 3
 }

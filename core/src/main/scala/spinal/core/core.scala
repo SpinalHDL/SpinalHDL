@@ -181,9 +181,9 @@ package object core extends BaseTypeFactory with BaseTypeCast {
         def toString(y: BigInt, sft: Int, unit: String): String = {
           val (n, r) = mod(y, bsf(sft))
           if (ceil) {
-            if (r == 0) n + unit else (n + 1) + "~" + unit
+            if (r == 0) s"$n$unit" else s"${n + 1}~$unit"
           } else {
-            val pre = if (n == 0) "" else n + unit
+            val pre = if (n == 0) "" else s"$n$unit"
             val lst = recentry(r)
             pre + lst
           }
@@ -198,7 +198,7 @@ package object core extends BaseTypeFactory with BaseTypeCast {
           case y if y > bsf(20) => toString(y, 20, "MiB ")
           case y if y > bsf(10) => toString(y, 10, "KiB ")
           case y if y == 0 => ""
-          case _ => x + "Byte"
+          case _ => s"${x}Byte"
         }
       }
       recentry(i).trim.replace(' ', '+')

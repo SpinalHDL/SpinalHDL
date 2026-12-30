@@ -168,7 +168,7 @@ class TransactionA extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
 
   override def isRspOf(that: TransactionABCD) = ???
   def checkAligned(): Unit ={
@@ -233,7 +233,7 @@ class TransactionB extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
   override def isRspOf(that: TransactionABCD) = ???
 }
 
@@ -295,7 +295,7 @@ class TransactionC extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
   override def isRspOf(that: TransactionABCD) = ??? ///TODO
 }
 
@@ -367,7 +367,7 @@ class TransactionD extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
 
   override def isRspOf(that: TransactionABCD) = {
     super.isRspOf(that) && (that match {
