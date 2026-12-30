@@ -10,22 +10,22 @@ object MemTester extends App{
   class MemTester extends Component {
     val mem = Mem(Bits(32 bits), 16)
     mem.initBigInt(List(
-      0xbf6c8ffel,
-      0x6f431025l,
-      0xde894aeel,
-      0xb007da48l,
-      0xe39eca02l,
-      0x1732378dl,
-      0xd47822e3l,
-      0xac711616l,
-      0x0d45b17el,
-      0xd863729dl,
-      0x2210305el,
-      0x73cf58e5l,
-      0x80d3c954l,
-      0xf56fb952l,
-      0x9580e19cl,
-      0xdd3b620dl
+      0xbf6c8ffeL,
+      0x6f431025L,
+      0xde894aeeL,
+      0xb007da48L,
+      0xe39eca02L,
+      0x1732378dL,
+      0xd47822e3L,
+      0xac711616L,
+      0x0d45b17eL,
+      0xd863729dL,
+      0x2210305eL,
+      0x73cf58e5L,
+      0x80d3c954L,
+      0xf56fb952L,
+      0x9580e19cL,
+      0xdd3b620dL
     ))
 
     val readSync = slave(mem.readSyncPort)

@@ -162,12 +162,12 @@ class SpinalSimRamTester extends SpinalAnyFunSuite {
         dut.clockDomain.waitSampling()
       }
 
-      wr(42, 0x00112233l, 0x1)
-      wr(43, 0x44556677l, 0x3)
-      wr(44, 0x8899AABBl, 0xF)
-      wr(42, 0xFFFFFFFFl, 0xE)
-      wr(43, 0xFFFFFFFFl, 0xC)
-      wr(44, 0xFFFFFFFFl, 0x0)
+      wr(42, 0x00112233L, 0x1)
+      wr(43, 0x44556677L, 0x3)
+      wr(44, 0x8899AABBL, 0xF)
+      wr(42, 0xFFFFFFFFL, 0xE)
+      wr(43, 0xFFFFFFFFL, 0xC)
+      wr(44, 0xFFFFFFFFL, 0x0)
 
       dut.clockDomain.waitSampling()
       dut.clockDomain.waitSampling()
@@ -178,9 +178,9 @@ class SpinalSimRamTester extends SpinalAnyFunSuite {
         assert((dut.rdData.toLong & mask) == (data & mask))
       }
 
-      rdCheck(42, 0x00112233l, 0x000000FF)
-      rdCheck(43, 0x44556677l, 0x0000FFFF)
-      rdCheck(44, 0x8899AABBl, 0xFFFFFFFF)
+      rdCheck(42, 0x00112233L, 0x000000FF)
+      rdCheck(43, 0x44556677L, 0x0000FFFF)
+      rdCheck(44, 0x8899AABBL, 0xFFFFFFFF)
     }
   }
 }

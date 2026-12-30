@@ -8,7 +8,7 @@ import spinal.lib.eda.altera.QSysify
 object AvalonMMUartCtrl{
   def getAvalonMMConfig = AvalonMMSlaveFactory.getAvalonConfig(addressWidth = 4,dataWidth = 32,false)
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val report = SpinalVerilog(new AvalonMMUartCtrl(UartCtrlMemoryMappedConfig(UartCtrlGenerics()))).printPruned()
     val toplevel = report.toplevel
     toplevel.io.bus addTag(ClockDomainTag(toplevel.clockDomain))

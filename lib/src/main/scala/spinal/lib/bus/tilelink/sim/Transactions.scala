@@ -111,7 +111,7 @@ object TransactionA{
 class TransactionA extends TransactionABCD{
   override type T = TransactionA
   var opcode  : Opcode.A.E = null
-  var debugId = -1l
+  var debugId = -1L
 
   def read(p : ChannelA): this.type ={
     opcode = p.opcode.toEnum
@@ -168,7 +168,7 @@ class TransactionA extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
 
   override def isRspOf(that: TransactionABCD) = ???
   def checkAligned(): Unit ={
@@ -233,7 +233,7 @@ class TransactionB extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
   override def isRspOf(that: TransactionABCD) = ???
 }
 
@@ -295,7 +295,7 @@ class TransactionC extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
   override def isRspOf(that: TransactionABCD) = ??? ///TODO
 }
 
@@ -367,7 +367,7 @@ class TransactionD extends TransactionABCD{
     ret.asInstanceOf[this.type]
   }
 
-  override def toString = opcode + " " + super.toString
+  override def toString = String.valueOf(opcode) + " " + super.toString
 
   override def isRspOf(that: TransactionABCD) = {
     super.isRspOf(that) && (that match {

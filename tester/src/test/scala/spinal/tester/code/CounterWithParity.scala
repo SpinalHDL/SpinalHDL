@@ -20,7 +20,7 @@ class CounterWithParity(size : Int) extends Component{
 
 
 object CounterWithParity {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new CounterWithParity(4))
   }
 }

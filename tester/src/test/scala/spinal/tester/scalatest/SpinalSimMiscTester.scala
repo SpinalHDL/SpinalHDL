@@ -31,7 +31,7 @@ class SpinalSimTesterTest extends SpinalAnyFunSuite {
     import env._
 
     test(prefix + "a"){
-      println(SimConfig._backend + " " + durationFactor)
+      println(String.valueOf(SimConfig._backend) + " " + durationFactor)
     }
   }
 }
@@ -361,13 +361,13 @@ class SpinalSimMiscTester extends SpinalAnyFunSuite {
         val y = out Bits (63 bits)
         val z = out Bits (128 bits)
         x := 0x12345678
-        y := 0x1234567812345678l
+        y := 0x1234567812345678L
         z := BigInt("12345678123456781234567812345678", 16)
       }) { dut =>
         //      dut.clockDomain.forkStimulus(10)
         //      sleep(10)
         assert(dut.x.toInt == 0x12345678)
-        assert(dut.y.toLong == 0x1234567812345678l)
+        assert(dut.y.toLong == 0x1234567812345678L)
         assert(dut.z.toBigInt == BigInt("12345678123456781234567812345678", 16))
       }
     }
@@ -396,8 +396,8 @@ class SpinalSimMiscTester extends SpinalAnyFunSuite {
         val mask2 = out(OHMasking.firstV2(sel))
       }).doSim(seed = 54){dut =>
         for(i <- 0 until 1000){
-          var sel = 0l
-          for(i <- 0 until Random.nextInt(5)) sel |= 1l << Random.nextInt(42)
+          var sel = 0L
+          for(i <- 0 until Random.nextInt(5)) sel |= 1L << Random.nextInt(42)
           dut.sel #= sel
 //          val ref = if(sel == 0) 0 else ((1<<Integer.numberOfTrailingZeros(sel)))
           sleep(1)

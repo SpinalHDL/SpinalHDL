@@ -6,7 +6,7 @@ import spinal.lib._
 import spinal.lib.formal._
 
 class FormalStreamExtender extends SpinalFormalFunSuite {
-  def counterTester(backend: FormalBackend) {
+  def counterTester(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(10)
@@ -54,7 +54,7 @@ class FormalStreamExtender extends SpinalFormalFunSuite {
       })
   }
 
-  def counterNoDelayTester(backend: FormalBackend) {
+  def counterNoDelayTester(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(10)
@@ -102,7 +102,7 @@ class FormalStreamExtender extends SpinalFormalFunSuite {
       })
   }
 
-  def extenderTester(backend: FormalBackend) {
+  def extenderTester(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(10)
@@ -141,7 +141,7 @@ class FormalStreamExtender extends SpinalFormalFunSuite {
       })
   }
 
-  def extenderNoDelayTester(backend: FormalBackend) {
+  def extenderNoDelayTester(backend: FormalBackend): Unit = {
     FormalConfig
       .withBackend(backend)
       .withBMC(10)

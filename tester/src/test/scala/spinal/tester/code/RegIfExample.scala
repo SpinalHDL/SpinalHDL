@@ -212,7 +212,7 @@ class ahbregifExample extends Component {
 }
 
 object getRegIfExample {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val example = SpinalConfig(mode = Verilog,
       defaultConfigForClockDomains = ClockDomainConfig(resetKind = ASYNC,
         clockEdge = RISING,

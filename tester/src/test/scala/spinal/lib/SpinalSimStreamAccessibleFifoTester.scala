@@ -16,7 +16,7 @@ class SpinalSimStreamAccessibleFifoTester extends SpinalSimFunSuite {
         alwaysOutput: Boolean = false,
         inQueue: mutable.Queue[BigInt],
         outQueue: mutable.Queue[BigInt]
-    ) {        
+    ): Unit = {
         val stateQueue    = mutable.Queue[BigInt]()
         stateQueue.clear()
         dut.clockDomain.forkStimulus(period = 10)

@@ -17,7 +17,7 @@ class SpinalSimStreamExtenderTester extends SpinalSimFunSuite {
         outQueue: mutable.Queue[BigInt],
         countQueue: mutable.Queue[BigInt],
         lastQueue: mutable.Queue[Boolean]
-    ) {
+    ): Unit = {
         dut.clockDomain.forkStimulus(period = 10)
         dut.io.input.valid #= false
 

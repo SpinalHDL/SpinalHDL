@@ -15,7 +15,7 @@ class SpinalSimStreamShiftChainTester() extends SpinalSimFunSuite {
         alwaysOutput: Boolean = false,
         inQueue: mutable.Queue[BigInt],
         outQueue: mutable.Queue[BigInt]
-    ) {
+    ): Unit = {
         dut.clockDomain.forkStimulus(period = 10)
         dut.io.push.valid #= false
 

@@ -10,7 +10,7 @@ import spinal.lib.cpu.riscv.impl.extension._
 
 //Only used to check FMAX
 object CoreFMaxBench{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val debug = true
     val interruptCount = 4
     SpinalVhdl({

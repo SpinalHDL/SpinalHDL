@@ -34,7 +34,7 @@ object PlayDevMem{
     println("Miaou")
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -49,7 +49,7 @@ object PlayDevErrorReport{
     x(3 downto 1) := a
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
   }
 }
@@ -73,7 +73,7 @@ object PlayDevLatency{
     System.exit(0)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
   }
 }
@@ -91,7 +91,7 @@ object PlayDevPullCkock{
     val sub = cd(new Sub)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
   }
 }
@@ -106,7 +106,7 @@ object PlayDevSubComponent{
     fifoA.io.pop <> output
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVerilog(new TopLevel()).toplevel
   }
 }
@@ -133,7 +133,7 @@ object PlayDevMaskedCase{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
   }
 }
@@ -149,7 +149,7 @@ object PlayDevMemReadWrite{
     rdData := mem.readWriteSync(address,wrData,en,wr)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
   }
 }
@@ -180,7 +180,7 @@ object PlayDevFillSwitch{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
     SpinalVerilog(new TopLevel())
   }
@@ -188,7 +188,7 @@ object PlayDevFillSwitch{
 
 object PlayDevStackTrace{
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     for(i <- 0 to 1000000) {
       val startAt = System.nanoTime()
       val x = List.fill(1000000)(new Throwable)
@@ -229,7 +229,7 @@ object PlayDevCombLoop{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
     SpinalVerilog(new TopLevel())
   }
@@ -260,7 +260,7 @@ object PlayDevCrossClock{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
     SpinalVerilog(new TopLevel())
   }
@@ -269,7 +269,7 @@ object PlayDevCrossClock{
 object PlayDebugPruned{
 
   import spinal.lib._
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(StreamFifo(UInt(8 bits), 512)).printPruned()
   }
 }
@@ -295,7 +295,7 @@ object PlayCondActive{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
     SpinalVerilog(new TopLevel())
   }
@@ -312,7 +312,7 @@ object PlayReflectSignal{
     result := List("logic_a", "logic_b", "logic_c").map(name => reflectBaseType(name).asInstanceOf[Bool]).orR
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(new TopLevel()).toplevel
     SpinalVerilog(new TopLevel())
   }
@@ -343,7 +343,7 @@ object PlayDevSwitchEnum{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -563,7 +563,7 @@ object PlayDevMiaou{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalConfig().dumpWave(depth = 5, vcdPath = "miaou.vcd").generateVerilog(new TopLevel())
     SpinalConfig().dumpWave(depth = 5, vcdPath = "miaou.vcd").generateVhdl(new TopLevel())
     print("done")
@@ -572,7 +572,7 @@ object PlayDevMiaou{
 
 object PlayDevBugx{
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new Component{
       val inputs =  Vec(UInt(6 bits), 4)
       val outputs =  Vec(UInt(4 bits), 4)
@@ -599,7 +599,7 @@ object PlayDevAnalog{
     tmp := gpio
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalConfig().generateVhdl(new TopLevel())
     print("done")
   }
@@ -662,7 +662,7 @@ object PlayDevAnalog2{
     sub.gpio2 <> gpio
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalConfig().generateVhdl(new TopLevel())
     print("done")
   }
@@ -677,7 +677,7 @@ object PlayDevBug3{
     val x = B"xAB"
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVerilog(new TopLevel())
   }
 }
@@ -704,7 +704,7 @@ object PlayDevNoMerge{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVhdl(new TopLevel())
     SpinalConfig().generateVerilog(new TopLevel())
     print("done")
@@ -730,7 +730,7 @@ object PlayDevBusMem{
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVhdl(new TopLevel())
     SpinalConfig().generateVerilog(new TopLevel())
     print("done")
@@ -748,7 +748,7 @@ object PlayDevAxi{
     AxiLite4SpecRenamer(M00_AXI)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVhdl(new TopLevel())
     print("done")
   }
@@ -771,7 +771,7 @@ object PlayDevDefault{
     val tmp = Bool() default(False)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVhdl(new TopLevel())
     print("done")
   }
@@ -790,7 +790,7 @@ object PlayDevMessages{
     myUIntOf_8bit := (2 -> false, default -> true)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVhdl(new TopLevel())
     print("done")
   }
@@ -807,7 +807,7 @@ object PlayDevSynthesis{
     val output = out(inputs(sel))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVerilog(new TopLevel())
     print("done")
   }
@@ -851,7 +851,7 @@ object PlayDevBug123{
 //    x(7 downto 2) := 3
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig().generateVerilog(new TopLevel())
     print("done")
   }
@@ -871,7 +871,7 @@ object PlayDevFeature{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = SpinalConfig()
     config.generateVerilog(new TopLevel())
   }
@@ -885,7 +885,7 @@ object PlayDevFeature2{
     val rom3 = Mem(Vec(Vec(UInt(8 bits), 4), 3), 6) init((0 to 5).map(addr => Vec((0 to 2).map(i => Vec((0 to 3).map(j => U(i+j + addr, 8 bits)))))))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = SpinalConfig()
     config.generateVerilog(new TopLevel())
     config.generateVhdl(new TopLevel())
@@ -927,7 +927,7 @@ object PlayDevMiaou43{
   class TopLevel extends Component {
     val apb = slave(Apb3(32,32))
     val factory = Apb3SlaveFactory(apb)
-    def driveIO(factory: Apb3SlaveFactory, baseAddress: BigInt){
+    def driveIO(factory: Apb3SlaveFactory, baseAddress: BigInt): Unit = {
       val status = factory.createReadAndWrite(StatusReg(), baseAddress + 0x00) init(StatusReg(0))
 
       when(status.start){
@@ -940,7 +940,7 @@ object PlayDevMiaou43{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = SpinalConfig()
     config.generateVerilog(new TopLevel())
   }
@@ -1217,7 +1217,7 @@ object PlayDevBusSlaveFactoryDoubleRead{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = SpinalConfig()
     config.generateVerilog(new TestTopLevelDut())
   }
@@ -1234,7 +1234,7 @@ object SimAccessSubSignal {
     counter := counter + 1
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SimConfig.compile(new TopLevel).doSim{dut =>
       dut.clockDomain.forkStimulus(10)
 
@@ -1254,7 +1254,7 @@ object SimAccessSubSignal2 {
     counter := counter + 1
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SimConfig.compile{
       val dut = new TopLevel
       dut.counter.simPublic()
@@ -1281,7 +1281,7 @@ object SimPlayDeltaCycle{
     result := a + b
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SimConfig.withWave.compile(new TopLevel).doSimUntilVoid{dut =>
       dut.clockDomain.forkStimulus(10)
 
@@ -1337,7 +1337,7 @@ object SimPlayDeltaCycle2{
     clkOut := clkIn
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SimConfig.withWave.compile(new TopLevel).doSim{dut =>
       def printState(header : String) = println(s"$header dut.clkIn=${dut.clkIn.toBoolean} dut.input=${dut.input.toInt} dut.output=${dut.output.toInt} dut.clkOut=${dut.clkOut.toBoolean} time=${simTime()} deltaCycle=${simDeltaCycle()}")
 
@@ -1517,7 +1517,7 @@ import spinal.core._
 import spinal.core.sim._
 
 object OutputBug {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     var dut = SimConfig
       .compile(new Component {
         val io = new Bundle {

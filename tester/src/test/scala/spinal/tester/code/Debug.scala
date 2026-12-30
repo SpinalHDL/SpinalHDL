@@ -174,7 +174,7 @@ object DebugSim {
 
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 
     SimConfig.withFstWave.compile(new Component {
 
@@ -637,7 +637,7 @@ class TestTop extends Component {
 }
 
 object TestTopMain {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 //    SpinalVerilog(new TestTop)
 
     SpinalConfig().addStandardMemBlackboxing(blackboxAll).generateVerilog(new StreamFifo(UInt(8 bits), 128))
@@ -850,7 +850,7 @@ class TopLevel extends Component {
 
 
 object MyToplevelSystemVerilogWithFormal {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = SpinalConfig(defaultConfigForClockDomains = ClockDomainConfig(resetKind=SYNC, resetActiveLevel=HIGH))
     config.includeFormal.generateSystemVerilog(new TopLevel())
   }
@@ -904,7 +904,7 @@ object TestAxiCrossbar {
     axiCrossbar.build()
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import spinal.core.sim._
     SimConfig.withWave.addSimulatorFlag("-Wno-CASEOVERLAP").compile(new Dut).doSim { dut =>
       dut.clockDomain.forkStimulus(10)
@@ -917,7 +917,7 @@ object TestAxiCrossbar {
 }
 
 object Test4141 {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SimConfig.withWave.compile(Axi4SharedOnChipRam(
       byteCount = 4 KiB,
       dataWidth = 32,
@@ -1275,14 +1275,14 @@ class FTDICtrl(tick_div: Int) extends Component {
 }
 
 object FTDICtrlVerilog {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new FTDICtrl(10))
   }
 }
 
 
 object SynthesisPlay {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     def buf1[T <: Data](that : T) = KeepAttribute(RegNext(that)).addAttribute("DONT_TOUCH")
     def buf[T <: Data](that : T) = buf1(buf1(buf1(that)))
     def firstOh(width : Int) = new Rtl {
@@ -1405,7 +1405,7 @@ object PlayPackedData extends App{
 
     packedBuild()
 
-    def packedBuild() {
+    def packedBuild(): Unit = {
       val template = hardType()
       for ((e, name) <- (template.flatten, template.flattenLocalName).zipped) {
         val w = widthOf(e)

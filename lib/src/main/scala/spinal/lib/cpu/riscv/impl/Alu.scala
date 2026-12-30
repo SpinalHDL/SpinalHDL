@@ -45,7 +45,7 @@ class Alu extends Component{
 
 
 object AluMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Alu().setDefinitionName("TopLevel"))
   }
 }

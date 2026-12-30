@@ -35,12 +35,12 @@ class IdAllocator(width : Int) {
 
   var occupancy = 0
 
-  protected def allocateImpl(id : Long){
+  protected def allocateImpl(id : Long): Unit = {
     allocated += id
     occupancy += 1
   }
 
-  def isFull() = occupancy == 1l << width
+  def isFull() = occupancy == 1L << width
 
   def allocate() : Long = {
     assert(!isFull())
@@ -64,9 +64,9 @@ class IdAllocator(width : Int) {
     occupancy -= 1
   }
 
-  var allocationCounter = 0l
+  var allocationCounter = 0L
   def incr(): Unit ={
-    allocationCounter = ((allocationCounter + 1) & ((1l << width)-1)) max DebugId.space.reserved
+    allocationCounter = ((allocationCounter + 1) & ((1L << width)-1)) max DebugId.space.reserved
   }
 }
 

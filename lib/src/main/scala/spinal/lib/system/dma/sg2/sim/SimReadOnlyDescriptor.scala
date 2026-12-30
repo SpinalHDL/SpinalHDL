@@ -6,8 +6,8 @@ import spinal.lib.sim.SparseMemory
 
 import java.nio.{ByteBuffer, ByteOrder}
 
-class SimReadOnlyDescriptor(var physicalAddress : Long = 0l) {
-  var next, from = 0l
+class SimReadOnlyDescriptor(var physicalAddress : Long = 0L) {
+  var next, from = 0L
   var controlBytes = 0
   var statusCompleted = false
   var controlLast = false

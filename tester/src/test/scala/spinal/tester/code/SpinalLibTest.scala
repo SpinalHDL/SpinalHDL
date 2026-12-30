@@ -99,7 +99,7 @@ object SpinalLibTest {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     var comp: TopLevel = null
 

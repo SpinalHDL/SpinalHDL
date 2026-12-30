@@ -80,7 +80,7 @@ object ForkClock {
 object SimSpeedPrinter {
 
   def apply(cd: ClockDomain, printPeriod: Double): Unit = {
-    var cycleCounter = 0l
+    var cycleCounter = 0L
     var lastTime = System.nanoTime()
 
     cd.onActiveEdges{

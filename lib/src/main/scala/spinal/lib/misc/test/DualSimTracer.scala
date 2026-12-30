@@ -23,7 +23,7 @@ object DualSimTracer {
   }
 
   def withCb[T <: Component](compiled: SimCompiled[T], window: Long, seed: Int)(testbench: (T, (=> Unit) => Unit) => Unit): Unit = {
-    var mTime = 0l
+    var mTime = 0L
     var mEnded = false
     var explorerFailed = false
 

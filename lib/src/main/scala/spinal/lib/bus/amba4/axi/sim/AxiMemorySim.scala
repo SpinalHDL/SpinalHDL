@@ -22,7 +22,7 @@ class MemoryPage(size : Int) {
     val data = new Array[Byte](size)
 
     def clear(value : Byte) : Unit = {
-      data.transform(x => value)
+      java.util.Arrays.fill(data, value)
     }
 
     def read(offset : Int) : Byte = {
@@ -171,7 +171,7 @@ case class SparseMemory() {
    * @param data Data to be written.
    * @param width Width of the byte Array the data is resized to (if necessary).
    */
-  def writeBigInt(address : Long, data : BigInt, width : Int, strb : BigInt=null) {
+  def writeBigInt(address : Long, data : BigInt, width : Int, strb : BigInt=null): Unit = {
     var dataArray = data.toByteArray.reverse
     var length = scala.math.min(width, dataArray.length)
     var result = Array.fill[Byte](width)(0.toByte)

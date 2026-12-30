@@ -16,7 +16,7 @@ class BridgeTestbench(m : Bus, s : Bus, cd : ClockDomain) {
 
   val inputMapping = Endpoint(
     chunks = List(
-      Chunk(s.p.node.m.toSupport().transfers, SizeMapping(0, 1l << m.p.addressWidth), 0)
+      Chunk(s.p.node.m.toSupport().transfers, SizeMapping(0, 1L << m.p.addressWidth), 0)
     ),
     model = globalMem
   )

@@ -146,7 +146,7 @@ case class SpiSlaveCtrl(generics : SpiSlaveCtrlGenerics) extends Component{
 }
 
 object SpiSlaveCtrl{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog({
       new Component{
         val ctrl = new SpiSlaveCtrl(SpiSlaveCtrlGenerics(8))

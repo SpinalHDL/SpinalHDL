@@ -65,7 +65,7 @@ case class SdramModel(io : SdramInterface,
       return data(addr);
     }
   }
-  def report(msg : String) = println(simTime() + " " + msg)
+  def report(msg : String) = println(s"${simTime()} $msg")
   clockDomain.onSamplings{
     if(!io.CSn.toBoolean && ckeLast){
       val code = (if(io.RASn.toBoolean) 0x4 else 0) | (if(io.CASn.toBoolean) 0x2 else 0) | (if(io.WEn.toBoolean) 0x1 else 0)
@@ -124,7 +124,7 @@ case class SdramModel(io : SdramInterface,
     ckeLast = io.CKE.toBoolean;
 
     if(CAS >= 2 && CAS <=3){
-      var readData = 0l
+      var readData = 0L
       for(byteId <- 0 until layout.bankCount){
         readData |= (readShifter(byteId + (CAS-1)*layout.bytePerWord) & 0xFF).toLong << byteId*8;
       }

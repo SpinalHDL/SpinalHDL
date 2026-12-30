@@ -158,7 +158,7 @@ object NeutralStreamDma {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl({
       val rspClock = null //ClockDomain.external("rspClock")
       new Block(Config(

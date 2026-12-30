@@ -20,7 +20,7 @@ class CarryAdder(size : Int) extends Component{
 
 
 object CarryAdderProject {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new CarryAdder(4))
   }
 }

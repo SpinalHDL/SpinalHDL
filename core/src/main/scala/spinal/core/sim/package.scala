@@ -156,7 +156,7 @@ package object sim {
 
   /** Get a Long value from a BaseType */
   private def getLong(bt: BaseType)(implicit manager: SimManager = SimManagerContext.current.manager): Long = {
-    if(bt.getBitsWidth == 0) return 0l
+    if(bt.getBitsWidth == 0) return 0L
     val signal = btToSignal(manager, bt)
     manager.getLong(signal)
   }
@@ -192,14 +192,14 @@ package object sim {
     manager.setBigInt(signal, value)
   }
 
-  def addInputsAssignmentWatch(mod: Module) {
+    def addInputsAssignmentWatch(mod: Module): Unit = {
     import spinal.core.tools.ModuleAnalyzer
 
     val analyzer = new ModuleAnalyzer(mod)
     addWatchedSignals(analyzer.getInputs.toSeq)
   }
 
-  def checkInputsAssignmentAfterReset(cd: ClockDomain, stopOnFail: Boolean = false) {
+  def checkInputsAssignmentAfterReset(cd: ClockDomain, stopOnFail: Boolean = false): Unit = {
     cd.onSamplingWhile{
       val ret = checkWatchedSignalAssigned()
       if(!ret.isEmpty){
@@ -210,7 +210,7 @@ package object sim {
     }
   }
 
-  def addWatchedSignals(signals : Seq[BaseType]){
+  def addWatchedSignals(signals : Seq[BaseType]): Unit = {
     val manager = SimManagerContext.current.manager
     val simSignals = signals.map{ btToSignal(manager, _) }
     manager.addWatchedSignals(simSignals.toSeq)
@@ -360,7 +360,7 @@ package object sim {
   trait SimEquiv {
     type SimEquivT
 
-    def #=(v: SimEquivT)
+    def #=(v: SimEquivT): Unit
     def getSim(): SimEquivT
   }
 
@@ -698,7 +698,7 @@ package object sim {
 
     def randomizedLong() = {
       assert(width < 64)
-      simRandom.nextLong() & ((1l << width) - 1)
+      simRandom.nextLong() & ((1L << width) - 1)
     }
 
     def randomizedInt() = {
@@ -972,7 +972,7 @@ package object sim {
 
     def waitSampling(): Unit = waitSampling(1)
     def waitSampling(count: Int): Unit ={
-      val edgeValue = if(cd.config.clockEdge == spinal.core.RISING) 1l else 0l
+      val edgeValue = if(cd.config.clockEdge == spinal.core.RISING) 1L else 0L
       val manager = SimManagerContext.current.manager
       val signal  = getSignal(manager, cd.clock)
       var last    = manager.getLong(signal)
@@ -988,7 +988,7 @@ package object sim {
     }
 
     def waitSamplingWhere(condAnd: => Boolean): Unit = {
-      val edgeValue = if(cd.config.clockEdge == spinal.core.RISING) 1l else 0l
+      val edgeValue = if(cd.config.clockEdge == spinal.core.RISING) 1L else 0L
       val manager = SimManagerContext.current.manager
       val signal  = getSignal(manager, cd.clock)
       var last    = manager.getLong(signal)
@@ -1062,7 +1062,7 @@ package object sim {
       var counter = 0
       waitUntil {
         val current = manager.getLong(signal)
-        if(last == 0l && current == 1l)
+        if(last == 0L && current == 1L)
           counter += 1
         last = current
         counter == count
@@ -1076,7 +1076,7 @@ package object sim {
 
       waitUntil {
         val current = manager.getLong(signal)
-        val cond = last == 0l && current == 1l && condAnd
+        val cond = last == 0L && current == 1L && condAnd
         last = current
         cond
       }
@@ -1100,7 +1100,7 @@ package object sim {
 
       waitUntil {
         val current = manager.getLong(signal)
-        if(last == 1l && current == 0l)
+        if(last == 1L && current == 0L)
           counter += 1
         last = current
         counter == count
@@ -1114,7 +1114,7 @@ package object sim {
 
       waitUntil {
         val current = manager.getLong(signal)
-        val cond = last == 1l && current == 0l && condAnd
+        val cond = last == 1L && current == 0L && condAnd
         last = current
         cond
       }

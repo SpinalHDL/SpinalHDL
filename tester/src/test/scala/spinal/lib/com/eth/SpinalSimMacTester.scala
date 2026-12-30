@@ -491,7 +491,7 @@ class SpinalSimMacTester extends SpinalAnyFunSuite{
           val trueThat = headed ++ List.fill(3 - (headed.size - 1) % 4)(0)
           pushQueue += that.size * 8 + (if(aligned) 16 else 0)
           for (i <- 0 until trueThat.size / 4) {
-            var build = 0l
+            var build = 0L
             for (byteId <- 0 until 4) {
               build |= trueThat(i * 4 + byteId).toLong << 8 * byteId
             }
@@ -577,7 +577,7 @@ class SpinalSimMacTester extends SpinalAnyFunSuite{
         waitUntil(phyRxQueue.isEmpty)
         dut.rxCd.waitSampling(20000)
         onSimEnd{
-          println(task.size + " " + refs.size)
+          println(s"${task.size} ${refs.size}")
         }
         assert(task.isEmpty && refs.isEmpty)
         txThread.join()
@@ -621,7 +621,7 @@ class SpinalSimMacTester extends SpinalAnyFunSuite{
         val trueThat = that ++ List.fill(3-(that.size-1) % 4)(0)
         pushQueue += that.size*8
         for(i <- 0 until trueThat.size/4){
-          var build = 0l
+          var build = 0L
           for(byteId <- 0 until 4){
             build |= trueThat(i*4+byteId).toLong << 8*byteId
           }

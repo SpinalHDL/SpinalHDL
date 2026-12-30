@@ -24,7 +24,7 @@ class BoolDataType extends DataType{
   override def width = 1
 
   override def longToRaw64(that: Long, signal : Signal) = {
-    if((that & ~1l) != 0) rangeError(that, signal)
+    if((that & ~1L) != 0) rangeError(that, signal)
     that
   }
 
@@ -42,7 +42,7 @@ class BoolDataType extends DataType{
     if(value < 0 || value > 1) rangeError(value, signal)
   }
 
-  override def checkLongRange(that: Long, signal: Signal): Unit = if((that & ~1l) != 0) rangeError(that, signal)
+  override def checkLongRange(that: Long, signal: Signal): Unit = if((that & ~1L) != 0) rangeError(that, signal)
   override def checkIntRange(that: Int, signal: Signal): Unit = if((that & ~1) != 0) rangeError(that, signal)
 
   override def toString = "Bool"
@@ -53,8 +53,8 @@ abstract class BitVectorDataType(override val width : Int) extends DataType{
 }
 
 class BitsDataType(width : Int) extends BitVectorDataType(width) {
-  val maxLongValue = if (width >= 63) Long.MaxValue else ((1l << width) - 1)
-  val maxIntValue = if (width >= 31) Long.MaxValue else ((1l << width) - 1)
+  val maxLongValue = if (width >= 63) Long.MaxValue else ((1L << width) - 1)
+  val maxIntValue = if (width >= 31) Long.MaxValue else ((1L << width) - 1)
 
   override def longToRaw64(that: Long, signal : Signal) = {
     if(that < 0 || that > maxLongValue) rangeError(that, signal)
@@ -83,8 +83,8 @@ class BitsDataType(width : Int) extends BitVectorDataType(width) {
 }
 
 class UIntDataType(width : Int) extends BitVectorDataType(width){
-  val maxLongValue = if(width >= 63) Long.MaxValue else ((1l << width)-1)
-  val maxIntValue = if(width >= 31) Long.MaxValue else ((1l << width)-1)
+  val maxLongValue = if(width >= 63) Long.MaxValue else ((1L << width)-1)
+  val maxIntValue = if(width >= 31) Long.MaxValue else ((1L << width)-1)
   override def longToRaw64(that: Long, signal : Signal) = {
     if(that < 0 || that > maxLongValue) rangeError(that, signal)
     that
@@ -110,8 +110,8 @@ class UIntDataType(width : Int) extends BitVectorDataType(width){
 }
 
 class SIntDataType(width : Int) extends BitVectorDataType(width){
-  val maxLongValue = if(width >= 63) Long.MaxValue else ((1l << width-1)-1)
-  val maxIntValue = if(width >= 31) Long.MaxValue else ((1l << width-1)-1)
+  val maxLongValue = if(width >= 63) Long.MaxValue else ((1L << width-1)-1)
+  val maxIntValue = if(width >= 31) Long.MaxValue else ((1L << width-1)-1)
 
   override def longToRaw64(that: Long, signal : Signal) = {
     if(that < -maxLongValue-1 || that > maxLongValue) rangeError(that, signal)

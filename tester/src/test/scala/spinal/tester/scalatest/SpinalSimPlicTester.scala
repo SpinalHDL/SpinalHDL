@@ -85,7 +85,7 @@ class SpinalSimPlicTester extends SpinalSimFunSuite {
           apb.write(targetThresholdOffset + (targetId << targetThresholdShift), thresholds(targetId))
           (0 until sourceCount).foreach { gatewayIdx =>
             val gatewayId = idMapping(gatewayIdx)
-            val mask = 1l << (gatewayId % 32)
+            val mask = 1L << (gatewayId % 32)
             val address = targetEnableOffset + (targetId << targetEnableShift) + 4 * (gatewayId / 32)
             val old = apb.read(address)
             apb.write(address, (old & ~mask) | (if (enables(targetId)(gatewayIdx)) mask else 0))

@@ -100,11 +100,11 @@ class BmbMemoryAgent(val memorySize : BigInt = 0) {
             val address = bus.cmd.address.toLong + busAddress
             val data = bus.cmd.data.toBigInt
             val beatAddress = (address & ~(bus.p.access.byteCount - 1)) + cmdBeat * bus.p.access.byteCount
-            for (byteId <- 0 until bus.p.access.byteCount) if ((mask & (1l << byteId)) != 0) {
+            for (byteId <- 0 until bus.p.access.byteCount) if ((mask & (1L << byteId)) != 0) {
               writeNotification(beatAddress + byteId, (data >> byteId * 8).toByte)
             }
             writeFragments += {() =>
-              for (byteId <- 0 until bus.p.access.byteCount) if ((mask & (1l << byteId)) != 0) {
+              for (byteId <- 0 until bus.p.access.byteCount) if ((mask & (1L << byteId)) != 0) {
                 setByte(beatAddress + byteId, (data >> byteId * 8).toByte)
               }
             }

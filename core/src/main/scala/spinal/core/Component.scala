@@ -301,7 +301,7 @@ abstract class Component extends NameableByComponent with ContextUser with Scala
       OwnableRef.proposal(child, this)
       if (child.isUnnamed) {
         var name = classNameOf(child)
-        name = Character.toLowerCase(name.charAt(0)) + (if (name.length() > 1) name.substring(1) else "")
+        name = Character.toLowerCase(name.charAt(0)).toString + (if (name.length() > 1) name.substring(1) else "")
         child.unsetName().setName(name, Nameable.DATAMODEL_WEAK)
       }
       child.setName(localNamingScope.allocateName(child.getName()), Nameable.DATAMODEL_STRONG)

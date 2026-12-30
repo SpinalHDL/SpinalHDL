@@ -59,7 +59,7 @@ object StateMachineStyle1 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -99,7 +99,7 @@ object StateMachineStyle2 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -135,7 +135,7 @@ object StateMachineStyle3 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -191,7 +191,7 @@ object StateMachineSimpleExample {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -290,7 +290,7 @@ object StateMachineWithInnerExample {
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -323,7 +323,7 @@ object StateMachineTryExample {
     fsm.counter.dontSimplifyIt
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -376,7 +376,7 @@ object StateMachineTry2Example {
     fsm.stateReg.dontSimplifyIt()
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -396,7 +396,7 @@ object StateMachineTry6Example {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -438,7 +438,7 @@ object StateMachineTry3Example {
     val toto = "asd"
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -468,7 +468,7 @@ object StateMachineCondTransExample {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import spinal.core.sim._
     SimConfig.compile{
       val dut = new TopLevel
@@ -587,7 +587,7 @@ object StateMachineSimExample {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import spinal.core.sim._
     SimConfig.compile{
       val dut = new TopLevel
@@ -640,7 +640,7 @@ object StateMachineSimExample2 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import spinal.core.sim._
     SimConfig.withFstWave.compile{
       val dut = new TopLevel

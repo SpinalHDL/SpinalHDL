@@ -25,7 +25,7 @@ object Axi4ToAxi4Shared{
     axiShared
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Component{
       val axi = slave(Axi4(Axi4Config(32,32,2)))
       val axiShared = master(Axi4ToAxi4Shared(axi))
@@ -98,7 +98,7 @@ object  Axi4SpecRenamer{
     that
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Component{
       val c = Axi4Config(32,32,4)
       val masters = new Bundle{

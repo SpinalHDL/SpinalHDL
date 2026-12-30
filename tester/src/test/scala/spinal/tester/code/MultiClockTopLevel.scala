@@ -33,7 +33,7 @@ class MultiClockTopLevel extends Component {
 
 
 object MultiClockTopLevel {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new MultiClockTopLevel)
   }
 }

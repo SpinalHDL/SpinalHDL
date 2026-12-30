@@ -17,7 +17,7 @@ object SimManagedTest {
   def main(args: Array[String]): Unit = {
     SimConfig.doSim(rtl = new Dut){ dut =>
       fork {
-        var counter = 0l
+        var counter = 0L
         var lastTime = System.nanoTime()
         while(true) {
           dut.clockDomain.waitActiveEdge()
@@ -81,15 +81,15 @@ object SimManagedTest {
 
       val t4 = fork{
         waitUntil(dut.io.a.toLong == 66)
-        dut.io.b #= 77l
+        dut.io.b #= 77L
         waitUntil(dut.io.a.toLong == 88)
-        dut.io.b #= 99l
+        dut.io.b #= 99L
         sleep(10)
       }
 
       t1.join()
       sleep(50)
-      dut.io.a #= 42l
+      dut.io.a #= 42L
       sleep(10)
 
       def doStuff(bt: UInt, value : Long): Long = {

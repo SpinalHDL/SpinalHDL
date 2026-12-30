@@ -99,10 +99,10 @@ abstract class BmbMasterAgent(bus : Bmb, clockDomain: ClockDomain, cmdFactor : F
             bus.cmd.source #= sourceId
             bus.cmd.length #= length
             bus.cmd.last #= beat == beatCount - 1
-            var mask = 0l
+            var mask = 0L
             for (byteId <- 0 until bus.p.access.byteCount; byteAddress = beatAddress + byteId) if (byteAddress >= startAddress && byteAddress < endAddress) {
               if (maskRandom()) {
-                mask |= 1l << byteId
+                mask |= 1L << byteId
                 if (mapped) onCmdWrite(byteAddress, (data >> byteId * 8).toByte)
               }
 
