@@ -22,7 +22,7 @@ class MemoryPage(size : Int) {
     val data = new Array[Byte](size)
 
     def clear(value : Byte) : Unit = {
-      data.transform(x => value)
+      java.util.Arrays.fill(data, value)
     }
 
     def read(offset : Int) : Byte = {
