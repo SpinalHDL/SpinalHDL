@@ -541,7 +541,7 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
     }
 
     val rtlIncludeDirsArgs = config.rtlIncludeDirs.map(e => s"-I${new File(e).getAbsolutePath}")
-      .map('"' + _.replace("\\","/") + '"').mkString(" ")
+      .map("\"" + _.replace("\\","/") + "\"").mkString(" ")
 
     val verilatorBinFilename = if(isWindows) "verilator_bin.exe" else "verilator"
 
@@ -577,7 +577,7 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
                                                   e.endsWith(".sv") || 
                                                   e.endsWith(".h"))
                                      .map(new File(_).getAbsolutePath)
-                                     .map('"' + _.replace("\\","/") + '"')
+                                     .map("\"" + _.replace("\\","/") + "\"")
                                      .mkString(" ")}
        | --exe $workspaceName/$wrapperCppName
        | $envFlags

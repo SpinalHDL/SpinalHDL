@@ -99,7 +99,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
           for (i <- 0 to 3) allowedWrites += d.physicalAddress + DmaSgWriteOnly.statusAt + i
           tasks += task
           chain += d
-          log(data.size + " -> overflow\n")
+          log(s"${data.size} -> overflow\n")
           packets += new BsbPacket(0, 0, data, true)
         } else {
           if(simRandom.nextFloat() < 1.1){
@@ -130,7 +130,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
             packetData ++= data
             tasks += task
             chain += d
-            log(data.size + " -> ")
+            log(s"${data.size} -> ")
             if (isLast) {
               log("last\n")
               packets += new BsbPacket(0, 0, packetData.clone(), isLast)
@@ -170,7 +170,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
         log("Got :\n")
         for(d <- chain.dropRight(1)){
           d.read(mem.mem)
-          log(d.statusBytes + " -> ")
+          log(s"${d.statusBytes} -> ")
           if(d.statusLast) log(" last\n")
           val t = tasks.dequeue()
           assert(t.descriptor == d)

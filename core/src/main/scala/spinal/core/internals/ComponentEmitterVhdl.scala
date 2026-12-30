@@ -849,7 +849,7 @@ class ComponentEmitterVhdl(
             //Generate the code
             if(isPure) {
               def emitIsCond(that: Expression): String = that match {
-                case lit: BitVectorLiteral => '"' + lit.getBitsStringOnNoPoison(lit.getWidth) + '"'
+                case lit: BitVectorLiteral => "\"" + lit.getBitsStringOnNoPoison(lit.getWidth) + "\""
                 case lit: BoolLiteral      => if(lit.value) "'1'" else "'0'"
                 case lit: EnumLiteral[_]   => emitEnumLiteral(lit.senum, lit.encoding)
               }

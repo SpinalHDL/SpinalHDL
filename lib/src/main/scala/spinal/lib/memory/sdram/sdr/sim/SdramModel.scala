@@ -65,7 +65,7 @@ case class SdramModel(io : SdramInterface,
       return data(addr);
     }
   }
-  def report(msg : String) = println(simTime() + " " + msg)
+  def report(msg : String) = println(s"${simTime()} $msg")
   clockDomain.onSamplings{
     if(!io.CSn.toBoolean && ckeLast){
       val code = (if(io.RASn.toBoolean) 0x4 else 0) | (if(io.CASn.toBoolean) 0x2 else 0) | (if(io.WEn.toBoolean) 0x1 else 0)

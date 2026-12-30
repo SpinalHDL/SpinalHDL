@@ -577,7 +577,7 @@ class SpinalSimMacTester extends SpinalAnyFunSuite{
         waitUntil(phyRxQueue.isEmpty)
         dut.rxCd.waitSampling(20000)
         onSimEnd{
-          println(task.size + " " + refs.size)
+          println(s"${task.size} ${refs.size}")
         }
         assert(task.isEmpty && refs.isEmpty)
         txThread.join()

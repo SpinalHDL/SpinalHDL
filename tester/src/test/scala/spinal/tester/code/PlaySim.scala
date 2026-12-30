@@ -151,7 +151,7 @@ object PlaySimGhdl2 extends App{
       waitUntil(times == 2000000)
       times = 0
       val endAt = System.nanoTime
-      System.out.println((endAt - startAt) * 1e-6 + " ms")
+      System.out.println(s"${(endAt - startAt) * 1e-6} ms")
     }
   }
 }
@@ -200,7 +200,7 @@ object PlaySimGhdl3 extends App{
         waitUntil(times == 2000)
         times = 0
         val endAt = System.nanoTime
-        System.out.println((endAt - startAt) * 1e-6 + " ms")
+        System.out.println(s"${(endAt - startAt) * 1e-6} ms")
       }
     }
   }
