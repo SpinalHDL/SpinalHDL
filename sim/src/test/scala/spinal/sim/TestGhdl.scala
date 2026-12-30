@@ -1,8 +1,10 @@
 package spinal.sim
 
 import java.math.BigInteger
+
 import spinal.sim.vpi._
-import scala.collection.JavaConverters._
+
+import scala.jdk.CollectionConverters._
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
 import sys.process._

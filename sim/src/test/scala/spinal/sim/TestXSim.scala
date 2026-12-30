@@ -2,7 +2,6 @@ package spinal.sim
 
 import spinal.sim._
 
-import scala.collection.JavaConverters._
 
 
 object TestXSim extends App{

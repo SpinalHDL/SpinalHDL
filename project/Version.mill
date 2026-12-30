@@ -2,7 +2,7 @@ package build.project
 
 import com.typesafe.config._
 import java.io.File
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 object SpinalVersion {
   val configFilePath = os.Path(sourcecode.File()) / os.up / "version.conf"

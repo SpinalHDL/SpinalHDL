@@ -1,7 +1,8 @@
 package spinal.sim
 
 import spinal.sim.vpi._
-import collection.JavaConverters._
+
+import scala.jdk.CollectionConverters._
 import scala.collection.mutable.HashMap
 import java.util.NoSuchElementException
 import scala.sys._
