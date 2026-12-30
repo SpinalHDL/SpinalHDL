@@ -75,6 +75,24 @@ class BalancedConcatConstructionTests extends SpinalAnyFunSuite {
     }
   }
 
+  test("wide concatenations only emit wires which are used") {
+    val width = 256
+    for (mode <- Seq(Verilog, SystemVerilog)) {
+      val directory = Files.createTempDirectory("spinal-wide-concat-")
+      try {
+        val rtl = SpinalConfig(mode = mode, targetDirectory = directory.toString, verbose = false).generate(new Component {
+          val a = in Bits(width bits)
+          val result = out(a.reversed)
+        }).getRtlString()
+        val wires = """(?m)^  wire .*?(\w+);""".r.findAllMatchIn(rtl).map(_.group(1)).toList
+        val unused = wires.filter(wire => s"\\b$wire\\b".r.findAllIn(rtl).size < 3) // declared, assigned, read
+        assert(wires.nonEmpty)
+        assert(unused.isEmpty)
+        assert(wires.size < width / 4)
+      } finally FileUtils.deleteDirectory(directory.toFile)
+    }
+  }
+
   test("SpinalStruct packs fields from last to first") {
     val directory = Files.createTempDirectory("spinal-balanced-struct-")
     val config = SpinalConfig(mode = SystemVerilog, targetDirectory = directory.toString, verbose = false)
