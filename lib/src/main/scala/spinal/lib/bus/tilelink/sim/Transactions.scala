@@ -111,7 +111,7 @@ object TransactionA{
 class TransactionA extends TransactionABCD{
   override type T = TransactionA
   var opcode  : Opcode.A.E = null
-  var debugId = -1l
+  var debugId = -1L
 
   def read(p : ChannelA): this.type ={
     opcode = p.opcode.toEnum

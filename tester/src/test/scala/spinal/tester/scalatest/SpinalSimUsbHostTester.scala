@@ -74,7 +74,7 @@ class SpinalSimUsbHostTester extends SpinalAnyFunSuite{
         while(true) {
           dut.clockDomain.waitSamplingWhere(dut.irq.toBoolean)
           val flags = ctrl.read(UsbOhci.HcInterruptStatus)
-          ctrl.write(0xFFFFFFFFl, UsbOhci.HcInterruptStatus)
+          ctrl.write(0xFFFFFFFFL, UsbOhci.HcInterruptStatus)
           if((flags & UsbOhci.WritebackDoneHead) != 0){
             var ptr = memory.memory.readInt(hcca.address + 0x84) & ~1
             assert(ptr != 0)

@@ -2900,7 +2900,7 @@ object PlayRam {
     val enable,write = in Bool()
     val readData = out(mem.readWriteSync(address,writeData,enable,write,writeMask))
 
-    mem.initBigInt((0 until 8).map(i => BigInt((i*0x40302010l)&0xFFFFFFFFl)))
+    mem.initBigInt((0 until 8).map(i => BigInt((i*0x40302010L)&0xFFFFFFFFL)))
   }
 
   def main(args: Array[String]): Unit = {
@@ -2999,7 +2999,7 @@ object PlayScala {
 
   def main(args: Array[String]): Unit = {
     for (i <- 0 until 10) {
-      var startTime = 0l
+      var startTime = 0L
       var size = 10;
       def start(): Unit = startTime = System.nanoTime()
       def end(message: String): Unit = println((System.nanoTime() - startTime) * 1e-6 + " ms " + message);

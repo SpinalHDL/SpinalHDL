@@ -58,7 +58,7 @@ class SpinalSimBmbExclusiveMonitorTester extends SpinalAnyFunSuite{
         var read, write = BigInt(0)
         var successCounter = 0
         var conflictCounter = 0
-        var data = 0l
+        var data = 0L
 
         dut.clockDomain.onSamplings {
           def rspEvent = dut.io.input.rsp.valid.toBoolean && dut.io.input.rsp.ready.toBoolean && dut.io.input.rsp.source.toInt === sourceId
@@ -124,7 +124,7 @@ class SpinalSimBmbExclusiveMonitorTester extends SpinalAnyFunSuite{
       }
 
       val outputRspQueue = mutable.ArrayBuffer[() => Unit]()
-      var memory = 0l
+      var memory = 0L
       val outputCmdMonitor = StreamMonitor(dut.io.output.cmd, dut.clockDomain) { payload =>
         val transaction = SimData.copy(payload.fragment)
 

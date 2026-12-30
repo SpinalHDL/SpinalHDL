@@ -19,23 +19,23 @@ class Axi4liteRegIfExample extends Component {
   val busif = BusInterface(io.axi, (0x000, 100 Byte))
   
   val reg_version = busif.newReg("Version info")
-  val f_device    = reg_version.field(8 bits, AccessType.RO, 0xD4l, "Device type")
-  val f_maj_ver   = reg_version.field(8 bits, AccessType.RO, 0x01l, "Major version")
-  val f_min_ver   = reg_version.field(8 bits, AccessType.RO, 0x00l, "Minor version")
+  val f_device    = reg_version.field(8 bits, AccessType.RO, 0xD4L, "Device type")
+  val f_maj_ver   = reg_version.field(8 bits, AccessType.RO, 0x01L, "Major version")
+  val f_min_ver   = reg_version.field(8 bits, AccessType.RO, 0x00L, "Minor version")
   
   val reg_irq      = busif.newReg("IRQ status")
-  val f_irq_status = reg_irq.field(1 bits, AccessType.RW, 0x0l, "IRQ status bits")
+  val f_irq_status = reg_irq.field(1 bits, AccessType.RW, 0x0L, "IRQ status bits")
   
   val reg_src_addr = busif.newReg("Source buffer")
-  val f_src_addr   = reg_src_addr.field(32 bits, AccessType.RW, 0x0l, "Address")
+  val f_src_addr   = reg_src_addr.field(32 bits, AccessType.RW, 0x0L, "Address")
   
   val reg_dst_addr = busif.newReg("Destination buffer")
-  val f_dst_addr   = reg_dst_addr.field(32 bits, AccessType.RW, 0x0l, "Address")
+  val f_dst_addr   = reg_dst_addr.field(32 bits, AccessType.RW, 0x0L, "Address")
   
   val reg_dimension = busif.newReg("Dimension")
-  val f_dim_width   = reg_dimension.field(12 bits, AccessType.RW, 0x0l, "Width in pixels")
-  val f_dim_rsv_0   = reg_dimension.field( 4 bits, AccessType.NA, 0x0l, "Reserved")
-  val f_dim_height  = reg_dimension.field(12 bits, AccessType.RW, 0x0l, "Height in pixels")
+  val f_dim_width   = reg_dimension.field(12 bits, AccessType.RW, 0x0L, "Width in pixels")
+  val f_dim_rsv_0   = reg_dimension.field( 4 bits, AccessType.NA, 0x0L, "Reserved")
+  val f_dim_height  = reg_dimension.field(12 bits, AccessType.RW, 0x0L, "Height in pixels")
   val triggerW      = reg_dimension.eventW
   val triggerR      = reg_dimension.eventR
   
@@ -58,16 +58,16 @@ object simRegIfAxiLite4Example {
 
       dut.clockDomain.waitSampling(4)
 
-      axiLite.read(0x00l)
-      axiLite.read(0x04l)
+      axiLite.read(0x00L)
+      axiLite.read(0x04L)
 
-      axiLite.write(0x08, 0xc0001000l)
-      axiLite.write(0x0c, 0xc0004000l)
-      axiLite.write(0x10, 0x00200010l)
+      axiLite.write(0x08, 0xc0001000L)
+      axiLite.write(0x0c, 0xc0004000L)
+      axiLite.write(0x10, 0x00200010L)
 
-      axiLite.read(0x08l)
-      axiLite.read(0x0cl)
-      axiLite.read(0x10l)
+      axiLite.read(0x08L)
+      axiLite.read(0x0cL)
+      axiLite.read(0x10L)
     }
   }
 }

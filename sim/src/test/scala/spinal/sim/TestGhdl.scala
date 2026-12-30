@@ -61,7 +61,7 @@ object TestGhdl2 extends App{
 
   val (ghdlbackend, _) = new GhdlBackend(config).instanciate("test")
 
-  for(i <- 0l to 2000000000l){
+  for(i <- 0L to 2000000000L){
     ghdlbackend.eval
     ghdlbackend.eval
     ghdlbackend.eval
@@ -282,7 +282,7 @@ object TestGhdl9 extends App{
   val nibble2 = ghdlbackend.get_signal_handle("adder.nibble2")
   val sum = ghdlbackend.get_signal_handle("adder.sum")
   
-  for(i <- 0l to 1024l){
+  for(i <- 0L to 1024L){
     ghdlbackend.randomize(i)
     ghdlbackend.sleep(1)
     println(ghdlbackend.read32(nibble1).toString + " " + 
@@ -307,7 +307,7 @@ object TestGhdl10 extends App {
   val nibble2 = ghdlbackend.get_signal_handle("adder.nibble2")
   val sum = ghdlbackend.get_signal_handle("adder.sum")
 
-   for(i <- 0l to 1000000l){
+   for(i <- 0L to 1000000L){
     ghdlbackend.randomize(i) 
     ghdlbackend.sleep(1)
     ghdlbackend.write32(nibble1, 1)
@@ -330,7 +330,7 @@ object TestGhdl11 extends App {
   config.useCache = true
 
   val (ghdlbackend, _) = GhdlBackend.getGCC(config).instanciate("test")
-   for(i <- 0l to 1000000l){
+   for(i <- 0L to 1000000L){
     ghdlbackend.randomize(i)
     ghdlbackend.sleep(1)
   }
@@ -350,7 +350,7 @@ object TestGhdl12 extends App {
   config.useCache = true
 
   val (ghdlbackend, _) = GhdlBackend.getLLVM(config).instanciate("test")
-   for(i <- 0l to 1000000l){
+   for(i <- 0L to 1000000L){
     ghdlbackend.randomize(i)
     ghdlbackend.sleep(1)
   }
@@ -371,7 +371,7 @@ object TestGhdl13 extends App {
   config.useCache = true
 
   val (ghdlbackend, _) = GhdlBackend.getMCODE(config).instanciate("test")
-   for(i <- 0l to 1000000l){
+   for(i <- 0L to 1000000L){
     ghdlbackend.randomize(i)
     ghdlbackend.sleep(1)
   }

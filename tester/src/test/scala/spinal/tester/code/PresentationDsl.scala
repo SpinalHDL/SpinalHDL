@@ -1068,7 +1068,7 @@ object Main105 extends App {
     new MemoryConnection{
       def m = cpu0Bus
       def s = mainBus
-      def mapping = SizeMapping(0, 0x100000000l)
+      def mapping = SizeMapping(0, 0x100000000L)
       m.addTag(this)
       s.addTag(this)
     }

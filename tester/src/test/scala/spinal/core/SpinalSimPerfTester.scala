@@ -43,7 +43,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
 
         for (repeat <- 0 until 10) {
           var accesses = 0
-          var acc = 0l
+          var acc = 0L
           val bt = dut.io.a
           val startAt = System.nanoTime
           while(accesses != 1000000){
@@ -68,7 +68,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
         implicit val manager: SimManager = SimManagerContext.current.manager
         for (repeat <- 0 until 10) {
           var accesses = 0
-          var acc = 0l
+          var acc = 0L
           val bt = dut.io.a
           val startAt = System.nanoTime
           while(accesses != 1000000){
@@ -92,7 +92,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
 
         for (repeat <- 0 until 10) {
           var accesses = 0
-          var acc = 0l
+          var acc = 0L
           val bt = dut.io.a.simProxy()
           val startAt = System.nanoTime
           while(accesses != 1000000){

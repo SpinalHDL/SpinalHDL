@@ -1973,7 +1973,7 @@ class AssignedBits(val width: Int) {
       val hi = Math.min(range.hi - idx*bitPerIndex,bitPerIndex-1)
       val lo = Math.max(range.lo - idx*bitPerIndex,0)
       if(hi >= lo) {
-        if((this.value(idx) & (((1l << (hi + 1)) - 1) - ((1l << lo) - 1)).toInt) != 0) {
+        if((this.value(idx) & (((1L << (hi + 1)) - 1) - ((1L << lo) - 1)).toInt) != 0) {
           return true
         }
       }
@@ -2046,7 +2046,7 @@ class AssignedBits(val width: Int) {
       val hi = Math.min(range.hi - idx*bitPerIndex,bitPerIndex-1)
       val lo = Math.max(range.lo - idx*bitPerIndex,0)
       if(hi >= lo)
-        this.value(idx) &= (((1l << (hi+1))-1)-((1l << lo)-1)).toInt
+        this.value(idx) &= (((1L << (hi+1))-1)-((1L << lo)-1)).toInt
     }
   }
 
@@ -2058,7 +2058,7 @@ class AssignedBits(val width: Int) {
       val hiA = Math.min(hi - idx*bitPerIndex,bitPerIndex-1)
       val loA = Math.max(lo - idx*bitPerIndex,0)
       if(hiA >= loA)
-        this.value(idx) |= (((1l << (hiA+1))-1)-((1l << loA)-1)).toInt
+        this.value(idx) |= (((1L << (hiA+1))-1)-((1L << loA)-1)).toInt
     }
   }
 
@@ -2072,7 +2072,7 @@ class AssignedBits(val width: Int) {
       val hi = Math.min(range.hi - idx*bitPerIndex,bitPerIndex-1)
       val lo = Math.max(range.lo - idx*bitPerIndex,0)
       if(hi >= lo)
-        this.value(idx) &= ~(((1l << (hi+1))-1)-((1l << lo)-1)).toInt
+        this.value(idx) &= ~(((1L << (hi+1))-1)-((1L << lo)-1)).toInt
     }
   }
 
