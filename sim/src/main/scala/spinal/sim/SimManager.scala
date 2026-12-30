@@ -105,7 +105,7 @@ class SimManager(val raw : SimRaw, val random: Random = Random, val testName : S
   var commandBuffer = mutable.ArrayBuffer[() => Unit]()
   val onEndListeners = mutable.ArrayBuffer[() => Unit]()
   val watchedAssignments = mutable.HashMap[Signal, Boolean]()
-  var time, deltaCycle = 0l
+  var time, deltaCycle = 0L
   private var retains = 0
   var userData : Any = null
   val context = new SimManagerContext()
@@ -276,7 +276,7 @@ class SimManager(val raw : SimRaw, val random: Random = Random, val testName : S
     try {
 //      simContinue = true
       var forceDeltaCycle = false
-      var evalNanoTime = 0l
+      var evalNanoTime = 0L
       var evalNanoTimeRef = System.nanoTime()
       deltaCycle = 0
 
@@ -284,8 +284,8 @@ class SimManager(val raw : SimRaw, val random: Random = Random, val testName : S
         throw new SimFailure("RTL assertion failure")
       }
 
-      var nanoCounter = 0l
-      var evalCalls = 0l
+      var nanoCounter = 0L
+      var evalCalls = 0L
       var nanoStart = System.nanoTime()
       while (((continueWhile || retains != 0) && threads != null/* && simContinue*/) || forceDeltaCycle) {
         //Sleep until the next activity

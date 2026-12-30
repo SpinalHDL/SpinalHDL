@@ -370,7 +370,7 @@ class Axi4ReadOnlySlaveAgent(ar : Stream[Axi4Ar], r : Stream[Axi4R], clockDomain
   }
 
 
-  var baseLatency = 0l
+  var baseLatency = 0L
   val busConfig = ar.config
   if(!busConfig.useLen){
     SpinalWarning("The Axi4Config with useLen == false is only tested by assigning len = 0, " 

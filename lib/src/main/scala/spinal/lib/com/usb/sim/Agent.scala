@@ -101,7 +101,7 @@ class UsbLsFsPhyAbstractIoAgent(usb : UsbLsFsPhyAbstractIo, cd : ClockDomain, cd
 
   def calcCrc(that : Seq[Int], poly : Int, width : Int, check : Boolean, bitCount : Int = -1): Int ={
     def getBit(id : Int) = (that(id/8) >> ((id % 8))) & 1
-    val mask = ((1l << width)-1).toInt
+    val mask = ((1L << width)-1).toInt
     var crc = -1
     val bitCountPatched = if(bitCount < 0) that.size*8 else bitCount
     for(bitId <- 0 until bitCountPatched){

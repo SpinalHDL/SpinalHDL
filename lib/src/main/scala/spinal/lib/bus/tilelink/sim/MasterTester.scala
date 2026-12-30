@@ -53,7 +53,7 @@ class MasterTester(val m : MasterSpec, val agent : MasterAgent){
   def startPerSource(perSourceBurst : Int, globalLock : Option[SimMutex] = None): Unit = {
     for (masterParam <- node.m.masters) {
       val locks = mutable.HashMap[Long, SimMutex]()
-      var randomAddress = 0l
+      var randomAddress = 0L
       def lock(address : Long) = {
         val l = locks.getOrElseUpdate(address, new SimMutex(randomized = true))
         if(simRandom.nextBoolean()) randomAddress = address

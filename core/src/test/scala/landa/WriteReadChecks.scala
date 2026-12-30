@@ -82,26 +82,26 @@ object ReadWriteChecks {
         List(0, 1, 127, 255).foreach(value => checkLong(value, dut.io.u8))
         List(0, 1, 0xFFFF).foreach(value => checkLong(value, dut.io.u16))
         List(0, 1, 0x7FFFFFFF).foreach(value => checkLong(value, dut.io.u32))
-        List(0l, 1l, 0x7FFFFFFFFFFFFFFFl).foreach(value => checkLong(value, dut.io.u63))
+        List(0L, 1L, 0x7FFFFFFFFFFFFFFFL).foreach(value => checkLong(value, dut.io.u63))
 
         List(0, -1).foreach(value => checkLong(value, dut.io.s1))
         List(0, 1, -1, 127, -128).foreach(value => checkLong(value, dut.io.s8))
         List(0, 1, -1, Short.MaxValue, Short.MinValue).foreach(value => checkLong(value, dut.io.s16))
         List(0, 1, -1, 0xFFFFFFFF, -1, Int.MaxValue, Int.MinValue).foreach(value => checkLong(value, dut.io.s32))
-        List(0l, 1l, 0xFFFFFFFFFFFFFFFFl, -1l, Long.MaxValue, Long.MinValue).foreach(value => checkLong(value, dut.io.s64))
+        List(0L, 1L, 0xFFFFFFFFFFFFFFFFL, -1L, Long.MaxValue, Long.MinValue).foreach(value => checkLong(value, dut.io.s64))
 
         //checkBigInt
         List(0, 1).foreach(value => checkBigInt(value, dut.io.u1))
         List(0, 1, 127, 255).foreach(value => checkBigInt(value, dut.io.u8))
         List(0, 1, 0xFFFF).foreach(value => checkBigInt(value, dut.io.u16))
         List(0, 1, 0x7FFFFFFF).foreach(value => checkBigInt(value, dut.io.u32))
-        List(0l, 1l, 0x7FFFFFFFFFFFFFFFl).foreach(value => checkBigInt(value, dut.io.u63))
+        List(0L, 1L, 0x7FFFFFFFFFFFFFFFL).foreach(value => checkBigInt(value, dut.io.u63))
 
         List(0, -1).foreach(value => checkBigInt(value, dut.io.s1))
         List(0, 1, -1, 127, -128).foreach(value => checkBigInt(value, dut.io.s8))
         List(0, 1, -1, Short.MaxValue, Short.MinValue).foreach(value => checkBigInt(BigInt(value), dut.io.s16))
         List(0, 1, -1, 0xFFFFFFFF, -1, Int.MaxValue, Int.MinValue).foreach(value => checkBigInt(value, dut.io.s32))
-        List(0l, 1l, 0xFFFFFFFFFFFFFFFFl, -1l, Long.MaxValue, Long.MinValue).foreach(value => checkBigInt(value, dut.io.s64))
+        List(0L, 1L, 0xFFFFFFFFFFFFFFFFL, -1L, Long.MaxValue, Long.MinValue).foreach(value => checkBigInt(value, dut.io.s64))
 
         forkJoin(
           () => Random.shuffle((0 to 1 )).map(n => BigInt("0" + "1" * n, 2)).foreach(value => checkBigInt(value, dut.io.u1)),

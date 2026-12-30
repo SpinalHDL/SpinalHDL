@@ -59,7 +59,7 @@ class SpinalSimSigmaDeltaTester extends SpinalAnyFunSuite{
         val ch0 = i
         val ch1 = 64000 - i
         val word = (ch1 << 16) | (ch0 << 0)
-        queue.enqueue(word & 0xFFFFFFFFl)
+        queue.enqueue(word & 0xFFFFFFFFL)
 //        val packet = BsbPacket(0,0, (0 to 3).map(byteId => (word >> byteId*8).toByte))
 
       }

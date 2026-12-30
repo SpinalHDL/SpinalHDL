@@ -1599,7 +1599,7 @@ abstract class DmaSgTesterCtrl(clockDomain: ClockDomain){
   }
   def channelInterruptConfigure(channel : Int, mask : Int): Unit = {
     val channelAddress = channelToAddress(channel)
-    ctrlWrite(0xFFFFFFFFl, channelAddress+0x54)
+    ctrlWrite(0xFFFFFFFFL, channelAddress+0x54)
     ctrlWrite(mask, channelAddress+0x50)
   }
   def channelStop(channel : Int): Unit ={
@@ -1657,7 +1657,7 @@ abstract class DmaSgTester(p : DmaSg.Parameter,
     writesAllowed(address) = ((e._1, e._2 + 1, e._3))
   }
 
-  val memoryReserved = MemoryRegionAllocator(base = 0, size = 1l << p.writeAddressWidth)
+  val memoryReserved = MemoryRegionAllocator(base = 0, size = 1L << p.writeAddressWidth)
 
   val outputs = for(outputId <- 0 until p.outputs.size) yield new {
     val readyDriver = StreamReadyRandomizer(outputsIo(outputId), clockDomain)
@@ -1790,7 +1790,7 @@ abstract class DmaSgTester(p : DmaSg.Parameter,
   }
   def channelInterruptConfigure(channel : Int, mask : Int): Unit = {
     val channelAddress = channelToAddress(channel)
-    ctrlWrite(0xFFFFFFFFl, channelAddress+0x54)
+    ctrlWrite(0xFFFFFFFFL, channelAddress+0x54)
     ctrlWrite(mask, channelAddress+0x50)
   }
   def channelStop(channel : Int): Unit ={

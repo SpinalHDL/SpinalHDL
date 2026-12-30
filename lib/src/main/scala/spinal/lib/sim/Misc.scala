@@ -114,7 +114,7 @@ class RandomGen(var state : Long = simRandom.nextLong()){
 
   def nextBytes(bytes: Array[Byte]) = {
     var randCnt = 0
-    var rand = 0l
+    var rand = 0L
     for(i <- 0 until bytes.size){
       if(randCnt == 0) {
         rand = nextInt()
@@ -127,7 +127,7 @@ class RandomGen(var state : Long = simRandom.nextLong()){
   }
 }
 
-case class SparseMemory(val seed : Long = simRandom.nextLong(), var randOffset : Long = 0l){
+case class SparseMemory(val seed : Long = simRandom.nextLong(), var randOffset : Long = 0L){
   val content = mutable.HashMap[Long, Array[Byte]]()
 
   // TODO enable deprecation

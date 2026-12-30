@@ -796,9 +796,9 @@ object PlayPruned2{
 
 object PlaySumBig{
   def main(args: Array[String]): Unit = {
-    var idx = 0l
-    var sum = 0l
-    while(idx < 10000000l){
+    var idx = 0L
+    var sum = 0L
+    while(idx < 10000000L){
       sum += idx;
       idx += 1
     }
@@ -1111,7 +1111,7 @@ object PlayWithBusSlaveFacotry11{
     val factory = Apb3SlaveFactory(io.apb3, 0).setConfig(factoryConfig)
 
 
-    val d = factory.createWriteOnly(io.tata, 0x50l)
+    val d = factory.createWriteOnly(io.tata, 0x50L)
     io.tata := d
   }
 
@@ -1144,26 +1144,26 @@ object PlayWithBusSlaveFacotry{
     val factory = Apb3SlaveFactory(io.apb3, 0)
     factory.setWordEndianness(LITTLE)
 
-    factory.writeMultiWord(key_reg, 0x100l)
-    factory.readMultiWord(key_reg, 0x100l)
+    factory.writeMultiWord(key_reg, 0x100L)
+    factory.readMultiWord(key_reg, 0x100L)
 
-    factory.readAndWriteMultiWord(value_reg, 0x200l)
+    factory.readAndWriteMultiWord(value_reg, 0x200L)
 
-    val regToto = factory.createReadAndWrite(Bits(12 bits), 0x300l)
+    val regToto = factory.createReadAndWrite(Bits(12 bits), 0x300L)
     io.toto := regToto
 
     val cnt = Reg(UInt(32 bits)) init(0)
     factory.onWrite(0x10){ cnt := cnt + 1 }
     io.cnt := cnt
 
-    factory.readStreamNonBlocking(io.myStream, 0x0l)
+    factory.readStreamNonBlocking(io.myStream, 0x0L)
 
-    factory.driveFlow(io.myFlow, 0x700l)
+    factory.driveFlow(io.myFlow, 0x700L)
 
     io.key   := key_reg
     io.value := value_reg
 
-    factory.drive(io.tata, 0x50l)
+    factory.drive(io.tata, 0x50L)
   }
 
   def main(args: Array[String]): Unit ={

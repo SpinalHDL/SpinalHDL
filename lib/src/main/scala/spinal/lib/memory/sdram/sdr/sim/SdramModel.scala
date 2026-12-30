@@ -124,7 +124,7 @@ case class SdramModel(io : SdramInterface,
     ckeLast = io.CKE.toBoolean;
 
     if(CAS >= 2 && CAS <=3){
-      var readData = 0l
+      var readData = 0L
       for(byteId <- 0 until layout.bankCount){
         readData |= (readShifter(byteId + (CAS-1)*layout.bytePerWord) & 0xFF).toLong << byteId*8;
       }

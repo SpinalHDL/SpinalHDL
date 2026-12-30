@@ -100,7 +100,7 @@ class SInt extends BitVector with Num[SInt] with MinMaxProvider with DataPrimiti
 
   def valueRange: Range = {
     assert(getWidth < 33)
-    (-(1l << getWidth-1) toInt) to (1 << getWidth-1)-1
+    (-(1L << getWidth-1) toInt) to (1 << getWidth-1)-1
   }
 
   /* Implement fixPoint operators */
