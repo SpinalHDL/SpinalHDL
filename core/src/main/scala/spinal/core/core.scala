@@ -22,6 +22,7 @@ package spinal
 
 import spinal.core.internals._
 
+import scala.collection.compat._
 import scala.annotation.elidable
 import scala.annotation.elidable._
 import scala.annotation.meta.field
@@ -29,6 +30,7 @@ import scala.collection.immutable.Range
 import scala.collection.mutable.ArrayBuffer
 import scala.language.experimental.macros
 import scala.languageFeature._
+
 import spinal.idslplugin.Location
 
 
@@ -730,7 +732,7 @@ package object core extends BaseTypeFactory with BaseTypeCast {
           val literalValue = findLiteral(value)
           reg.addTag(SimInitTag(literalValue))
         case _ =>
-          for ((regElement, valueElement) <- (data.flatten, that.flatten).zipped) {
+          for ((regElement, valueElement) <- data.flatten.lazyZip(that.flatten)) {
             val literalValue = findLiteral(valueElement)
             regElement.addTag(SimInitTag(literalValue))
           }

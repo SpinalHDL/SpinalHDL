@@ -3,6 +3,8 @@ package spinal.lib.bus.wishbone
 import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.misc._
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 /** Factory for [[spinal.lib.bus.wishbone.WishboneDecoder]] instances. */
@@ -75,7 +77,7 @@ class WishboneDecoder(config: WishboneConfig, decodings: Seq[AddressMapping], by
   val selectorIndex = OHToUInt(selector)
 
   // Generate the CYC signal for the selected slave
-  (io.outputs.map(_.CYC), selector).zipped.foreach(_ := _)
+  io.outputs.map(_.CYC).lazyZip(selector).foreach(_ := _)
 
   // Implementing the multiplexer logic, it takes the one Hot bit vector/bit array as input
   val selectedOutput = io.outputs(selectorIndex)

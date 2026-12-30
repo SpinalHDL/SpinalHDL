@@ -7,6 +7,8 @@ import spinal.lib.bus.misc.BusSlaveFactory
 import spinal.lib.memory.sdram.SdramLayout
 import spinal.lib.memory.sdram.sdr.SdramInterface
 import spinal.lib.memory.sdram.xdr.{PhyLayout, SdramXdrPhyCtrl}
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 object Ecp5Sdrx2Phy{
@@ -66,7 +68,7 @@ case class Ecp5Sdrx2Phy(sl : SdramLayout) extends Component{
     val iBits = i.asBits
     val oBits = o.map(e => Bits(widthOf(e) bits))
     val gears = for(bitId <- 0 until widthOf(i)) yield ddrInputBool(iBits(bitId), oBits.map(_(bitId)))
-    (o, oBits).zipped.foreach(_.assignFromBits(_))
+    o.lazyZip(oBits).foreach(_.assignFromBits(_))
   }
 
   val ADDR = sdrOutput(io.ctrl.ADDR, io.sdram.ADDR)

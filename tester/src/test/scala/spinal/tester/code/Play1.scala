@@ -3,6 +3,7 @@ package spinal.tester.code
 
 import java.io.InputStream
 import java.util.concurrent.CyclicBarrier
+
 import spinal.core._
 import spinal.core.fiber._
 import spinal.demo.mandelbrot.{MandelbrotCoreParameters, MandelbrotSblDemo}
@@ -23,6 +24,7 @@ import spinal.lib.graphic.{Rgb, RgbConfig}
 import spinal.lib.graphic.vga.{Vga, VgaCtrl}
 import spinal.lib.io.TriStateArray
 
+import scala.collection.compat._
 import scala.collection.immutable.HashSet
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
@@ -2084,7 +2086,7 @@ object PerfPlay {
     val inputs = in Vec(UInt(32 bit), 5000)
     val outputs = out Vec(UInt(32 bit), 5000)
     val cond = in Bool()
-    for ((output, input) <- (outputs, inputs).zipped) {
+    for ((output, input) <- outputs.lazyZip(inputs)) {
       output := input
       when(cond) {
         output := input

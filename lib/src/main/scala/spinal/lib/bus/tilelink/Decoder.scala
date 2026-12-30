@@ -6,6 +6,7 @@ import spinal.lib.bus.misc.{AddressMapping, AddressTransformer, DefaultMapping, 
 import spinal.lib.logic.{DecodingSpec, DecodingSpecExample, Masked, Symplify}
 import spinal.lib.system.tag.{MappedNode, MappedTransfers}
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.{Seq, mutable}
 
@@ -138,7 +139,7 @@ case class Decoder(upNode : NodeParameters,
 
   val d = new Area{
     val arbiter = StreamArbiterFactory().roundRobin.lambdaLock[ChannelD](_.isLast()).build(ChannelD(upNode), downsSpec.size)
-    (arbiter.io.inputs, downs).zipped.foreach{(arb, down) =>
+    arbiter.io.inputs.lazyZip(downs).foreach{(arb, down) =>
       arb.arbitrationFrom(down.d)
       arb.payload.weakAssignFrom(down.d.payload)
     }

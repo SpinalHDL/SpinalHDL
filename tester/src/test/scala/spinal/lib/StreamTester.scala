@@ -3,6 +3,8 @@ package spinal.lib
 import spinal.core._
 import spinal.tester.{SpinalTesterGhdlBase, SpinalTesterCocotbBase}
 
+import scala.collection.compat._
+
 
 object StreamTester{
   case class BundleA(aaa : Int) extends Bundle{
@@ -32,11 +34,11 @@ class StreamTester extends Component {
 
   val forkInput = slave Stream(Bits(8 bits))
   val forkOutputs = Vec(master Stream(Bits(8 bits)),3)
-  (forkOutputs , StreamFork(forkInput,3)).zipped.foreach(_ << _)
+  forkOutputs.lazyZip(StreamFork(forkInput,3)).foreach(_ << _)
 
   val dispatcherInOrderInput = slave Stream(Bits(8 bits))
   val dispatcherInOrderOutputs = Vec(master Stream(Bits(8 bits)),3)
-  (dispatcherInOrderOutputs , StreamDispatcherSequencial(dispatcherInOrderInput,3)).zipped.foreach(_ << _)
+  dispatcherInOrderOutputs.lazyZip(StreamDispatcherSequencial(dispatcherInOrderInput,3)).foreach(_ << _)
 
   val streamFlowArbiterInputStream = slave Stream(Bits(8 bits))
   val streamFlowArbiterInputFlow = slave Flow(Bits(8 bits))

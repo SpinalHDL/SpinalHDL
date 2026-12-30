@@ -29,6 +29,8 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
+
 
 /**
   * Default Slave
@@ -169,7 +171,7 @@ class AhbLite3Decoder(ahbLite3Config: AhbLite3Config, decodings: Seq[SizeMapping
     previousSels := applyedSels
   }
 
-  for((output, sel) <- (outputs, applyedSels.asBools).zipped){
+  for((output, sel) <- outputs.lazyZip(applyedSels.asBools)){
     output.HREADY    := applyedSlaveHREADY
     output.HSEL      := sel
     output.HADDR     := io.input.HADDR

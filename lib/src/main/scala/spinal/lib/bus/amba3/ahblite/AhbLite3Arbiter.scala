@@ -28,6 +28,8 @@ package spinal.lib.bus.amba3.ahblite
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
+
 
 /**
   * AHB Lite arbiter
@@ -85,7 +87,7 @@ case class AhbLite3Arbiter(ahbLite3Config: AhbLite3Config, inputsCount: Int, rou
     val dataIndex        = RegNextWhen(requestIndex, io.output.HSEL && io.output.HREADY)
     io.output.HWDATA    := io.inputs(dataIndex).HWDATA
 
-    for((input,requestRouted) <- (io.inputs,maskRouted.asBools).zipped){
+    for((input,requestRouted) <- io.inputs.lazyZip(maskRouted.asBools)){
       input.HRDATA    := io.output.HRDATA
       input.HRESP     := io.output.HRESP
       input.HREADYOUT := (!requestRouted && !input.HSEL) || (requestRouted && io.output.HREADYOUT)

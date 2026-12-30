@@ -5,6 +5,8 @@ import spinal.lib._
 
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
+
 object Axi4ReadOnlyArbiter{
   def getInputConfig(outputConfig : Axi4Config,inputsCount : Int) = outputConfig.copy(idWidth = outputConfig.idWidth - log2Up(inputsCount))
 }
@@ -27,7 +29,7 @@ case class Axi4ReadOnlyArbiter(outputConfig: Axi4Config,inputsCount : Int) exten
   val idPathRange = outputConfig.idWidth-1 downto outputConfig.idWidth - log2Up(inputsCount)
   val readRspIndex = io.output.readRsp.id(idPathRange)
   val readRspSels = (0 until inputsCount).map(readRspIndex === _)
-  for((input,sel)<- (io.inputs,readRspSels).zipped){
+  for((input,sel)<- io.inputs.lazyZip(readRspSels)){
     input.readRsp.valid := io.output.readRsp.valid && sel
     input.readRsp.payload <> io.output.readRsp.payload
     input.readRsp.id.removeAssignments()
@@ -84,7 +86,7 @@ case class Axi4WriteOnlyArbiter(outputConfig: Axi4Config,
   val idPathRange = outputConfig.idWidth-1 downto outputConfig.idWidth - log2Up(inputsCount)
   val writeRspIndex = io.output.writeRsp.id(idPathRange)
   val writeRspSels = (0 until inputsCount).map(writeRspIndex === _)
-  for((input,sel)<- (io.inputs,writeRspSels).zipped){
+  for((input,sel)<- io.inputs.lazyZip(writeRspSels)){
     input.writeRsp.valid := io.output.writeRsp.valid && sel
     input.writeRsp.payload <> io.output.writeRsp.payload
     input.writeRsp.id.removeAssignments()
@@ -184,7 +186,7 @@ case class Axi4SharedArbiter(outputConfig: Axi4Config,
     val writeIdPathRange = log2Up(writeInputsCount + sharedInputsCount) + widthOf(cmdOutputFork.id) - 1 downto widthOf(cmdOutputFork.id)
     val writeRspIndex = io.output.writeRsp.id(writeIdPathRange)
     val writeRspSels = (0 until writeInputsCount + sharedInputsCount).map(writeRspIndex === _)
-    for ((input, sel) <- (writeRspInputs, writeRspSels).zipped) {
+    for ((input, sel) <- writeRspInputs.lazyZip(writeRspSels)) {
       input.valid := io.output.writeRsp.valid && sel
       input.payload <> io.output.writeRsp.payload
       input.id.removeAssignments()
@@ -203,7 +205,7 @@ case class Axi4SharedArbiter(outputConfig: Axi4Config,
   val readIdPathRange = log2Up(readInputsCount + sharedInputsCount) + widthOf(cmdOutputFork.id) - 1 downto widthOf(cmdOutputFork.id)
   val readRspIndex = io.output.readRsp.id(readIdPathRange)
   val readRspSels = (0 until readInputsCount + sharedInputsCount).map(readRspIndex === _)
-  for((input,sel)<- (readRspInputs,readRspSels).zipped){
+  for((input,sel)<- readRspInputs.lazyZip(readRspSels)){
     input.valid := io.output.readRsp.valid && sel
     input.payload <> io.output.readRsp.payload
     input.id.removeAssignments()

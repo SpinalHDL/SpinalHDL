@@ -14,6 +14,7 @@ import spinal.tester.code.t8_a.UartCtrl
 import spinal.lib.fsm._
 import spinal.lib.memory.sdram.sdr.W9825G6JH6
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -44,7 +45,7 @@ object PlayAhbLite3{
         ahbLite3Config = ahbConfig,
         inputsCount = ahbMasters.length
       )
-      (arbiter.io.inputs,perMaster).zipped.foreach(_ <> _.decoder.io.outputs(idx))
+      arbiter.io.inputs.lazyZip(perMaster).foreach(_ <> _.decoder.io.outputs(idx))
       arbiter.io.output <> ahbSlave
     }
   }
@@ -1048,7 +1049,7 @@ object Play3ExternalPull{
     while(ptr.component.parent != null){
       ptr.component.parent.rework {
         val stage = cloneOf(that)
-        for ((p, s) <- (ptr.flatten, stage.flatten).zipped) {
+        for ((p, s) <- ptr.flatten.lazyZip(stage.flatten)) {
           if (p.isOutput) out(s)
           else if (p.isInput) in(s)
           else ???

@@ -20,6 +20,7 @@ import spinal.lib.misc.plugin.{FiberPlugin, Plugin, PluginHost}
 import spinal.lib.misc.test.{DualSimTracer, MultithreadedTester}
 import spinal.lib.sim.{StreamDriver, StreamMonitor}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.math.ScalaNumber
@@ -1407,7 +1408,7 @@ object PlayPackedData extends App{
 
     def packedBuild(): Unit = {
       val template = hardType()
-      for ((e, name) <- (template.flatten, template.flattenLocalName).zipped) {
+      for ((e, name) <- template.flatten.lazyZip(template.flattenLocalName)) {
         val w = widthOf(e)
         val ref = Bits(widthOf(e) * size bits)
         elements += name -> ref
@@ -1418,7 +1419,7 @@ object PlayPackedData extends App{
     }
 
     def pack(that : T, index : Int) = {
-      for((from, name) <- (that.flatten, that.flattenLocalName).zipped){
+      for((from, name) <- that.flatten.lazyZip(that.flattenLocalName)){
         val to = elementsMap(name)
         assert(widthOf(from) == to.width)
         to.raw(to.width*index, to.width bits) := from.asBits
@@ -1427,7 +1428,7 @@ object PlayPackedData extends App{
 
     def unpack(index : Int) : T = {
       val ret = hardType()
-      for((to, name) <- (ret.flatten, ret.flattenLocalName).zipped){
+      for((to, name) <- ret.flatten.lazyZip(ret.flattenLocalName)){
         val from = elementsMap(name)
         to.assignFromBits(from.raw(from.width*index, from.width bits))
       }

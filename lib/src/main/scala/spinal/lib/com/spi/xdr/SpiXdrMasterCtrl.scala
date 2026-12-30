@@ -15,6 +15,7 @@ import spinal.lib.fsm.{State, StateMachine}
 import spinal.lib.io.TriState
 import spinal.lib.bus.tilelink
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 case class XdrOutput(rate : Int) extends Bundle with IMasterSlave{
@@ -82,7 +83,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
   def withoutSs(): SpiXdrMaster ={
     val ret = SpiXdrMaster(p.copy(ssWidth = 0))
     ret.sclk := this.sclk
-    for((s,m) <- (ret.data, this.data).zipped) {
+    for((s,m) <- ret.data.lazyZip(this.data)) {
       s.writeEnable := m.writeEnable
       s.write := m.write
       m.read := s.read
@@ -96,7 +97,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
     val decoded = SpiXdrMaster(p.copy(ssWidth = ss.length))
     decoded.sclk := this.sclk
     decoded.ss := B(ss)
-    for((s,m) <- (decoded.data, this.data).zipped) {
+    for((s,m) <- decoded.data.lazyZip(this.data)) {
       s.writeEnable := m.writeEnable
       s.write := m.write
       when(sel) {
@@ -133,7 +134,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
     val ret = cloneOf(this)
 
     ret.sclk.write := ((ss =/= ssIdle) ? this.sclk.write | B(if(sclkValue) (1 << p.ssWidth) - 1 else 0))
-    for((s,m) <- (ret.data, this.data).zipped){
+    for((s,m) <- ret.data.lazyZip(this.data)){
       s.write := m.write
       s.writeEnable := m.writeEnable
       m.read := s.read
@@ -160,7 +161,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
     }
 
     spi.sclk := outputFF(sclk.write(0))
-    if (ssWidth != 0) for ((s, m) <- (spi.ss.asBools, ss.asBools).zipped) s := outputFF(m)
+    if (ssWidth != 0) for ((s, m) <- spi.ss.asBools.lazyZip(ss.asBools)) s := outputFF(m)
     spi.mosi := outputFF(data(0).write(0))
 
     val iFF = IFS1P3BX()
@@ -197,7 +198,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
     usrMclk.USRMCLKTS := False
     usrMclk.USRMCLKI := spi.sclk
 
-    if (ssWidth != 0) for ((s, m) <- (spi.ss.asBools, ss.asBools).zipped) s := outputFF(m)
+    if (ssWidth != 0) for ((s, m) <- spi.ss.asBools.lazyZip(ss.asBools)) s := outputFF(m)
     spi.mosi := outputFF(data(0).write(0))
 
     val iFF = IFS1P3BX()

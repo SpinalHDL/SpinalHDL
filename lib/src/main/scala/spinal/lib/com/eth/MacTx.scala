@@ -4,6 +4,8 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.fsm.{State, StateMachine}
 
+import scala.collection.compat._
+
 
 
 case class MacTxManagedStreamFifoCc[T <: Data](payloadType : HardType[T],
@@ -680,7 +682,7 @@ case class MacTxLso(bufferBytes : Int, mtuMax : Int, packetsMax : Int = 15) exte
     }
 
     def sequence(states : State*): Unit = {
-      for((from, to) <- (states, states.tail).zipped) from.whenIsActive(goto(to))
+      for((from, to) <- states.lazyZip(states.tail)) from.whenIsActive(goto(to))
     }
 
     def bufferWrite(state : State)(address : UInt, data : Bits): Unit = state whenIsActive {

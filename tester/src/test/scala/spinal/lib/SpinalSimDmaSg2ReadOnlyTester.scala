@@ -12,6 +12,7 @@ import spinal.lib.sim.{MemoryRegionAllocator, StreamMonitor, StreamReadyRandomiz
 import spinal.lib.system.dma.sg2.sim.{SimCtrl, SimReadOnlyDescriptor}
 
 import java.nio.ByteBuffer
+import scala.collection.compat._
 import scala.collection.mutable.Queue
 import scala.collection.mutable.ArrayBuffer
 
@@ -93,7 +94,7 @@ class SpinalSimDmaSg2ReadOnlyTester extends SpinalAnyFunSuite{
         val tail = new SimReadOnlyDescriptor(allocator.allocateAligned(32, 32).base.toLong)
         chain += tail
 
-        for ((self, next) <- (chain, chain.tail).zipped) {
+        for ((self, next) <- chain.lazyZip(chain.tail)) {
           self.next = next.physicalAddress
           self.statusCompleted = false
         }

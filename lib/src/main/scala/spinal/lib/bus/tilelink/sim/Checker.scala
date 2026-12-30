@@ -6,8 +6,10 @@ import spinal.lib.bus.tilelink._
 import spinal.lib.bus.tilelink.fabric.TransferFilterTag
 import spinal.lib.sim.SparseMemory
 import spinal.sim.SimError
+
 import scala.collection.Seq
 
+import scala.collection.compat._
 import scala.collection.mutable
 
 object Checker{
@@ -254,7 +256,7 @@ class Checker(p : BusParameter, mappings : Seq[Endpoint], checkMapping : Boolean
           assert(ctx.isSet, s"No reference was provided for :\n${ctx.a}to compare with :\n$d")
           if (d.withData && !ctx.denied && !d.corrupt) {
             assert(ctx.ref != null, s"No reference data was provided for :\n${ctx.a}to compare with :\n$d")
-            assert((ctx.ref, d.data).zipped.forall(_ == _), s"Missmatch for :\n${ctx.a}\n$d\n!=${ctx.ref.map(v => f"${v}%02x").mkString(" ")}")
+            assert(ctx.ref.lazyZip(d.data).forall(_ == _), s"Missmatch for :\n${ctx.a}\n$d\n!=${ctx.ref.map(v => f"${v}%02x").mkString(" ")}")
           }
           assert(d.denied == ctx.denied)
         }

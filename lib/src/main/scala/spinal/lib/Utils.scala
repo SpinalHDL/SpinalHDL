@@ -22,10 +22,12 @@ import spinal.core.internals._
 
 import java.io.UTFDataFormatException
 import java.nio.charset.Charset
+
 import spinal.core._
 import spinal.lib.bus.misc.AddressTransformer
 import spinal.lib.misc.PathTracer
 
+import scala.collection.compat._
 import scala.collection.{Seq, TraversableOnce, mutable}
 import scala.collection.mutable.{ArrayBuffer, LinkedHashMap, ListBuffer}
 import scala.collection.generic.Growable
@@ -1119,7 +1121,7 @@ object History {
 
   def apply[T <: Data](that: T, range: Range, when: Bool, init: T): Vec[T] = {
     val ret = Vec(cloneOf(that), range.length)
-    (ret, History(that, range.high + 1, when, init).drop(range.low)).zipped.foreach(_ := _)
+    ret.lazyZip(History(that, range.high + 1, when, init).drop(range.low)).foreach(_ := _)
     ret
   }
 
@@ -1311,7 +1313,7 @@ object whenMasked {
     val thingsList = things.toList
     val condsList = conds.toList
     assert(thingsList.size == condsList.size, s"number of things to mask (${things.size}) must match width of conditions (${condsList.size})")
-    for((thing, cond) <- (thingsList, condsList).zipped) when(cond){ body(thing) }
+    for((thing, cond) <- thingsList.lazyZip(condsList)) when(cond){ body(thing) }
   }
 
   def apply[T](things : TraversableOnce[T], conds : Bits)(body : T => Unit): Unit ={

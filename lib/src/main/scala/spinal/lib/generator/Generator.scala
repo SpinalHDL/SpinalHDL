@@ -5,6 +5,7 @@ import spinal.core.fiber._
 import spinal.core.internals.classNameOf
 import spinal.idslplugin.PostInitCallback
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.{ArrayBuffer, Stack}
 
@@ -92,7 +93,7 @@ class Generator extends Area { //TODO TagContainer
           val subIo = body
           val topIo = cloneOf(subIo).setPartialName(h, "", true)
           topIo.copyDirectionOf(subIo)
-          for((s,t) <- (subIo.flatten, topIo.flatten).zipped if s.isAnalog) t.setAsAnalog()
+          for((s,t) <- subIo.flatten.lazyZip(topIo.flatten) if s.isAnalog) t.setAsAnalog()
           topIo <> subIo
           topIo
         }}

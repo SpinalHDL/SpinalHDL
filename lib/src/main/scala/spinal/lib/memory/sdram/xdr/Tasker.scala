@@ -3,6 +3,8 @@ package spinal.lib.memory.sdram.xdr
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
+
 case class Tasker(cpa : CoreParameterAggregate) extends Component{
   import cpa._
 
@@ -313,7 +315,7 @@ case class Tasker(cpa : CoreParameterAggregate) extends Component{
       selOH(station.id) := station.doSomething && !othersDoSomething.orR
     }
 
-    for((station, sel, port) <- (stations, selOH.asBools, io.output.ports).zipped){
+    for((station, sel, port) <- stations.lazyZip(selOH.asBools).lazyZip(io.output.ports)){
       station.sel := sel
       when(station.fire) {
         //Remove priorities when a station is done

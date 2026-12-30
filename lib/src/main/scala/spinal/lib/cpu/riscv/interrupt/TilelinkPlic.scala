@@ -8,6 +8,7 @@ import spinal.lib._
 import spinal.lib.bus.misc.BusSlaveFactory
 import spinal.lib.misc._
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
 
@@ -108,7 +109,7 @@ case class TilelinkPlicFiber() extends Area with InterruptCtrlFiber{
     )
 
     logic.io.bus <> node.bus
-    (logic.io.sources.asBools, gatewaySpecs).zipped.foreach(_ := _.node.flag)
-    (targetsSpecs, logic.io.targets.asBools).zipped.foreach(_.node.flag := _)
+    logic.io.sources.asBools.lazyZip(gatewaySpecs).foreach(_ := _.node.flag)
+    targetsSpecs.lazyZip(logic.io.targets.asBools).foreach(_.node.flag := _)
   }
 }

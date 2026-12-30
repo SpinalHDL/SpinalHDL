@@ -11,6 +11,8 @@ import spinal.lib.system.dma.sg2
 import spinal.lib.system.dma.sg2._
 import spinal.lib.system.dma.sg2.sim.{SimCtrl, SimReadOnlyDescriptor, SimWriteOnlyDescriptor}
 import spinal.tester.code.SpinalAnyFunSuite
+
+import scala.collection.compat._
 import scala.collection.Seq
 import scala.collection.mutable
 import scala.collection.mutable.{ArrayBuffer, Queue}
@@ -142,7 +144,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
         val tail = new SimWriteOnlyDescriptor(allocator.allocateAligned(32, 32).base.toLong)
         chain += tail
 
-        for ((self, next) <- (chain, chain.tail).zipped) {
+        for ((self, next) <- chain.lazyZip(chain.tail)) {
           self.next = next.physicalAddress
           self.statusCompleted = false
         }

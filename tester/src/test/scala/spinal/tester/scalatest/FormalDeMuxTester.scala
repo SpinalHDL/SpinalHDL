@@ -5,6 +5,8 @@ import spinal.core.formal._
 import spinal.lib._
 import spinal.lib.formal._
 
+import scala.collection.compat._
+
 class FormalDeMuxTester extends SpinalFormalFunSuite {
   def formaldemuxControl(selWithCtrl: Boolean = false, backend: FormalBackend) = {
     FormalConfig
@@ -94,7 +96,7 @@ class FormalDeMuxTester extends SpinalFormalFunSuite {
             val selector = slave(Stream(UInt(log2Up(portCount) bit)))
             val outputs = Vec(master(Stream(dataType)), portCount)
           }
-          (io.outputs, StreamDemux.joinSel(io.input, io.selector, portCount)).zipped.foreach(_ << _)
+          io.outputs.lazyZip(StreamDemux.joinSel(io.input, io.selector, portCount)).foreach(_ << _)
         })
 
         val reset = ClockDomain.current.isResetActive

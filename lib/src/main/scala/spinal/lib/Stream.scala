@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.idslplugin.Location
 import spinal.lib.eda.bench.{AlteraStdTargets, Bench, EfinixStdTargets, Rtl, XilinxStdTargets}
 
+import scala.collection.compat._
 import scala.collection.Seq
 import scala.collection.mutable
 
@@ -937,7 +938,7 @@ class StreamArbiter[T <: Data](dataType: HardType[T],
   val multiPort = (portCount > 1) generate new Area {
     io.output.valid := (io.inputs, maskRouted).zipped.map(_.valid & _).reduceBalancedTree(_ | _)
     io.output.payload := MuxOH(maskRouted,Vec(io.inputs.map(_.payload)))
-    (io.inputs, maskRouted).zipped.foreach { case(input, mask) => input.ready := mask & io.output.ready }
+    io.inputs.lazyZip(maskRouted).foreach { case(input, mask) => input.ready := mask & io.output.ready }
 
     io.chosenOH := maskRouted.asBits
     io.chosen := OHToUInt(io.chosenOH)
@@ -967,7 +968,7 @@ class StreamArbiterFactory {
 
   def buildOn[T <: Data](inputs : Seq[Stream[T]]): StreamArbiter[T] = {
     val a = new StreamArbiter(inputs.head.payloadType, inputs.size, arbitrationPolicy, lockPolicy)
-    (a.io.inputs, inputs).zipped.foreach(_ << _)
+    a.io.inputs.lazyZip(inputs).foreach(_ << _)
     a
   }
 
@@ -981,7 +982,7 @@ class StreamArbiterFactory {
   /** Build the arbitered [[Stream]] from a `Seq` of [[Stream]] */
   def on[T <: Data](inputs: Seq[Stream[T]]): Stream[T] = {
     val arbiter = build(inputs(0).payloadType, inputs.size)
-    (arbiter.io.inputs, inputs).zipped.foreach(_ << _)
+    arbiter.io.inputs.lazyZip(inputs).foreach(_ << _)
     val ret = arbiter.io.output.combStage()
 //    arbiter.setCompositeName(ret, "arbiter")
     ret
@@ -1160,7 +1161,7 @@ object StreamMux {
 
   def apply[T <: Data](select: UInt, inputs: Vec[Stream[T]]): Stream[T] = {
     val c = new StreamMux(inputs(0).payload, inputs.length)
-    (c.io.inputs, inputs).zipped.foreach(_ << _)
+    c.io.inputs.lazyZip(inputs).foreach(_ << _)
     c.io.select := select
     c.io.output
   }
@@ -1170,7 +1171,7 @@ object StreamMux {
     */
   def joinSel[T <: Data](select: Stream[UInt], inputs: Seq[Stream[T]]): Stream[T] = {
     val c = new StreamMux(inputs(0).payload, inputs.length)
-    (c.io.inputs, inputs).zipped.foreach(_ << _)
+    c.io.inputs.lazyZip(inputs).foreach(_ << _)
     c.io.select := select.payload
     StreamJoin(c.io.output, select).map(_._1)
   }
@@ -1180,7 +1181,7 @@ object StreamMux {
     */
   def regSel[T <: Data](select: Stream[UInt], inputs: Seq[Stream[T]]): Stream[T] = {
     val c = new StreamMux(inputs(0).payload, inputs.length)
-    (c.io.inputs, inputs).zipped.foreach(_ << _)
+    c.io.inputs.lazyZip(inputs).foreach(_ << _)
     select >> c.io.createStreamRegSelect()
     c.io.output
   }
@@ -2007,7 +2008,7 @@ class StreamAccessibleFifo[T <: Data](dataType: HardType[T], length: Int) extend
   val connections = Vec(builder(pushStreams(0), length))
   
   io.pop << connections.last
-  (io.states, connections).zipped.foreach((x, y) => {
+  io.states.lazyZip(connections).foreach((x, y) => {
     x.valid := y.valid
     x.payload := y.payload
   })
@@ -2039,7 +2040,7 @@ class StreamShiftChain[T <: Data](dataType: HardType[T], length: Int) extends Co
   }
   val connections = Vec(builder(io.push, length))
   io.pop << connections.last
-  (io.states, connections).zipped.foreach((x, y) => {
+  io.states.lazyZip(connections).foreach((x, y) => {
     x.valid := y.valid
     x.payload := y.payload
   })
@@ -2328,13 +2329,13 @@ case class StreamFifoMultiChannelPop[T <: Data](payloadType : HardType[T], chann
 
   def toStreams(withCombinatorialBuffer : Boolean) = new Area{
     val bufferIn, bufferOut = Vec(Stream(payloadType), channelCount)
-    (bufferOut, bufferIn).zipped.foreach((s, m) => if(withCombinatorialBuffer) s </< m else s <-< m)
+    bufferOut.lazyZip(bufferIn).foreach((s, m) => if(withCombinatorialBuffer) s </< m else s <-< m)
 
     val needRefill = B(bufferIn.map(_.ready))
     val selOh = OHMasking.first(needRefill & ~empty) //TODO
     val nonEmpty = (~empty).orR
     channel := selOh
-    for((feed, sel) <- (bufferIn, selOh.asBools).zipped){
+    for((feed, sel) <- bufferIn.lazyZip(selOh.asBools)){
       feed.valid := sel && nonEmpty
       feed.payload := stream.payload
     }

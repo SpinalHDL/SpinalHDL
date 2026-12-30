@@ -3,6 +3,8 @@ package spinal.lib.bus.bmb
 import spinal.core._
 import spinal.lib.bus.misc.{AddressMapping, DefaultMapping, SizeMapping}
 import spinal.lib._
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 //TODO no rspNoHit logic when there is a default
@@ -381,7 +383,7 @@ case class BmbDecoderOutOfOrder(p : BmbParameter,
     }
 
 
-    (portsLogic, portSel.asBools).zipped.foreach(_.rspFifo.io.pop.stream.ready := _ && io.input.rsp.ready)
+    portsLogic.lazyZip(portSel.asBools).foreach(_.rspFifo.io.pop.stream.ready := _ && io.input.rsp.ready)
 
     val sourceSel = MuxOH(portSel, portsLogic.map(_.sourceSel))
     val lasts = B(sourceOrdering.map(_.beatCount === beatCounter))

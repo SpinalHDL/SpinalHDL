@@ -9,6 +9,7 @@ import spinal.lib.bus.tilelink
 import spinal.lib._
 import spinal.lib.system.tag._
 
+import scala.collection.compat._
 import scala.collection.Seq
 import scala.collection.mutable.ArrayBuffer
 
@@ -180,7 +181,7 @@ class Node() extends NodeUpDown {
           s2m.parameters
         )
       )
-      for((up, arbitered) <- (ups, core.io.ups).zipped){
+      for((up, arbitered) <- ups.lazyZip(core.io.ups)){
         up.down.bus.load(arbitered.fromCombStage())
       }
       val connection = arbiterConnector(bus, core.io.down)
@@ -200,7 +201,7 @@ class Node() extends NodeUpDown {
         )
       }
       val core = Decoder(bus.p.node, downSpecs)
-      for((down, decoded) <- (downs, core.io.downs).zipped){
+      for((down, decoded) <- downs.lazyZip(core.io.downs)){
         down.up.bus.load(decoded.combStage())
       }
       val connection = decoderConnector(core.io.up, bus)

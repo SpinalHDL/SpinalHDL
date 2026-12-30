@@ -3,6 +3,8 @@ package spinal.lib.memory.sdram.dfi
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
+
 case class CmdTxd(taskConfig: TaskConfig, dfiConfig: DfiConfig) extends Component {
   val io = new Bundle {
     val task = slave(OpTasks(taskConfig, dfiConfig))
@@ -126,7 +128,7 @@ case class RdDataRxd(taskConfig: TaskConfig, dfiConfig: DfiConfig) extends Compo
     output.last := cmd.write || beatCounter.willOverflowIfInc && cmd.last
     cmd.ready := cmd.write || beatCounter.willOverflow
 
-    for ((outputData, phase) <- (output.data.subdivideIn(frequencyRatio slices).reverse, io.input).zipped) {
+    for ((outputData, phase) <- output.data.subdivideIn(frequencyRatio slices).reverse.lazyZip(io.input)) {
       outputData := B(phase.rdData)
     }
   }
@@ -158,7 +160,7 @@ case class RdDataRxd(taskConfig: TaskConfig, dfiConfig: DfiConfig) extends Compo
   for (i <- 0 until (frequencyRatio)) {
     ready(i).setWhen(io.task.read).clearWhen(io.task.write)
   }
-  for ((outport, iready) <- (io.input, ready).zipped) {
+  for ((outport, iready) <- io.input.lazyZip(ready)) {
     outport.ready := iready
   }
 }

@@ -23,6 +23,7 @@ package spinal.core
 import spinal.core.internals.Operator
 import spinal.idslplugin.Location
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
 
@@ -92,7 +93,7 @@ abstract class MultiData extends Data {
 
   override def copyDirectionOfImpl(that : Data): this.type = {
     super.copyDirectionOfImpl(that)
-    (elements, that.asInstanceOf[MultiData].elements).zipped.foreach{case (t, s) => t._2.copyDirectionOfImpl(s._2)}
+    elements.lazyZip(that.asInstanceOf[MultiData].elements).foreach{case (t, s) => t._2.copyDirectionOfImpl(s._2)}
     this
   }
 

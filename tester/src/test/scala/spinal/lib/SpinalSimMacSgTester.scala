@@ -12,6 +12,7 @@ import spinal.lib.system.dma.sg2._
 import spinal.lib.system.dma.sg2.sim.{SimCtrl, SimReadOnlyDescriptor}
 import spinal.tester.code.SpinalAnyFunSuite
 
+import scala.collection.compat._
 import scala.collection.mutable.{ArrayBuffer, Queue}
 
 class SpinalSimMacSgTester extends SpinalAnyFunSuite{
@@ -139,7 +140,7 @@ class SpinalSimMacSgTester extends SpinalAnyFunSuite{
         val tail = new SimReadOnlyDescriptor(allocator.allocateAligned(32, 32).base.toLong)
         chain += tail
 
-        for ((self, next) <- (chain, chain.tail).zipped) {
+        for ((self, next) <- chain.lazyZip(chain.tail)) {
           self.next = next.physicalAddress
           self.statusCompleted = false
         }

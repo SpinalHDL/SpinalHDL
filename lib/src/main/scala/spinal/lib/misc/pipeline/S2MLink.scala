@@ -2,6 +2,8 @@ package spinal.lib.misc.pipeline
 
 import spinal.core._
 
+import scala.collection.compat._
+
 
 object S2MLink{
   def apply(up : Node, down : Node) = new S2MLink(up, down)
@@ -36,7 +38,7 @@ class S2MLink(val up : Node, val down : Node) extends Link {
 
     down.valid := up.isValid || rValid
     when(rValid) {
-      (matches, rData).zipped.foreach(down(_) := _)
+      matches.lazyZip(rData).foreach(down(_) := _)
     } otherwise {
       matches.foreach(e => down(e) := up(e))
     }

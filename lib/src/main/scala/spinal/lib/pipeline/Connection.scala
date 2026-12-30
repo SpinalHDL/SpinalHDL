@@ -3,6 +3,8 @@ package spinal.lib.pipeline
 import spinal.core._
 import spinal.lib.StreamFifoLowLatency
 
+import scala.collection.compat._
+
 
 case class ConnectionPoint(valid : Bool, ready : Bool, payload : Seq[Data]) extends Nameable
 trait ConnectionLogic extends Nameable with OverridedEqualsHashCode {
@@ -27,7 +29,7 @@ object Connection{
       if(throwHeadHit != null) throwHeadHit := False
       if(m.ready != null) m.ready   := s.ready
       s.valid   := m.valid
-      (s.payload, m.payload).zipped.foreach(_ := _)
+      s.payload.lazyZip(m.payload).foreach(_ := _)
     }
 
     override def latency = 0
@@ -49,7 +51,7 @@ object Connection{
       m.ready match {
         case null =>
           s.valid := m.valid
-          (s.payload, m.payload).zipped.foreach(_ := _)
+          s.payload.lazyZip(m.payload).foreach(_ := _)
         case r => {
           if (flush != null && flushPreserveInput) s.valid clearWhen(flush)
           if(throwHead != null) s.valid clearWhen(throwHead)
@@ -57,7 +59,7 @@ object Connection{
             s.valid := m.valid
           }
           when(if (holdPayload) m.valid && r else r) {
-            (s.payload, m.payload).zipped.foreach(_ := _)
+            s.payload.lazyZip(m.payload).foreach(_ := _)
           }
         }
       }
@@ -95,9 +97,9 @@ object Connection{
 
       s.valid := m.valid || rValid
       when(rValid){
-        (s.payload, rData).zipped.foreach(_ := _)
+        s.payload.lazyZip(rData).foreach(_ := _)
       } otherwise {
-        (s.payload, m.payload).zipped.foreach(_ := _)
+        s.payload.lazyZip(m.payload).foreach(_ := _)
       }
 
       if(flush != null) when(flush){
@@ -124,7 +126,7 @@ object Connection{
 
       val offsets = s.payload.scanLeft(0)(_ + widthOf(_))
       s.valid := queue.io.pop.valid
-      (s.payload, offsets).zipped.foreach{case (b, o) => b.assignFromBits(queue.io.pop.payload(o, widthOf(b) bits))}
+      s.payload.lazyZip(offsets).foreach{case (b, o) => b.assignFromBits(queue.io.pop.payload(o, widthOf(b) bits))}
       queue.io.pop.ready := s.ready
       if(throwHead != null) queue.io.pop.ready setWhen(throwHead)
 

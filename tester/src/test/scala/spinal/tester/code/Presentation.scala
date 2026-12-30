@@ -15,6 +15,7 @@ import spinal.lib.graphic.Rgb
 import spinal.lib.misc.{Prescaler, Timer}
 
 
+import scala.collection.compat._
 import scala.util.Random
 
 object C0 {
@@ -852,7 +853,7 @@ object t10 {
 
   val arrayOfStreamA = Vec(Stream(Bool()), 10)
   val arrayOfStreamB = Vec(Stream(Bool()), 10)
-  (arrayOfStreamA, arrayOfStreamB).zipped.foreach(_ >> _)
+  arrayOfStreamA.lazyZip(arrayOfStreamB).foreach(_ >> _)
 
   for (i <- 0 to 10) {
     arrayOfStreamA(i) >> arrayOfStreamB(i)

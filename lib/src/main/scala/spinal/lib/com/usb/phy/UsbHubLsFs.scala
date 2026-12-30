@@ -3,6 +3,8 @@ package spinal.lib.com.usb.phy
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
+
 
 object UsbHubLsFs{
   object RxKind extends SpinalEnum{
@@ -87,7 +89,7 @@ object UsbHubLsFs{
     input.rx.active := cdInput(BufferCC.withTag(output.rx.active))
     input.tick := PulseCCByToggle(output.tick, cdOutput, cdInput)
 
-    for((pi, po) <- (input.ports, output.ports).zipped){
+    for((pi, po) <- input.ports.lazyZip(output.ports)){
       po.removable := cdOutput(BufferCC.withTag(pi.removable))
       po.power := cdOutput(BufferCC.withTag(pi.power))
       pi.lowSpeed := cdInput(BufferCC.withTag(po.lowSpeed))

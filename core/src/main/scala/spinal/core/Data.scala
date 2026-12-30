@@ -21,9 +21,11 @@
 package spinal.core
 
 import scala.collection.mutable.ArrayBuffer
+
 import spinal.core.internals._
 import spinal.idslplugin.{Location, PostInitCallback}
 
+import scala.collection.compat._
 import scala.collection.Seq
 
 object DataAssign
@@ -421,7 +423,7 @@ trait Data extends ContextUser with NameableByComponent with Assignable with Spi
 
   final def initFrom(that: AnyRef, target: AnyRef = this) = (that, target) match {
     case (init: Data, target: Data) if ! target.isReg =>
-      for ((e, initElement) <- (target.flatten, init.flatten).zipped) {
+      for ((e, initElement) <- target.flatten.lazyZip(init.flatten)) {
         def recursiveSearch(bt: BaseType): Unit = {
           if (bt.isReg)
             bt.init (initElement)
@@ -686,7 +688,7 @@ trait Data extends ContextUser with NameableByComponent with Assignable with Spi
     val regInit = clone()
     regInit := init
 
-    for ((e, initElement) <- (this.flatten, regInit.flatten).zipped) {
+    for ((e, initElement) <- this.flatten.lazyZip(regInit.flatten)) {
       e.addTag(new DefaultTag(initElement))
     }
 
@@ -815,7 +817,7 @@ trait Data extends ContextUser with NameableByComponent with Assignable with Spi
     val subIo = this
     val topIo = cloneOf(subIo)//.setPartialName(h, "", true)
     topIo.copyDirectionOf(subIo)
-    for((s,t) <- (subIo.flatten, topIo.flatten).zipped if s.isAnalog) t.setAsAnalog()
+    for((s,t) <- subIo.flatten.lazyZip(topIo.flatten) if s.isAnalog) t.setAsAnalog()
     topIo <> subIo
     topIo.asInstanceOf[this.type]
   }
@@ -826,7 +828,7 @@ trait Data extends ContextUser with NameableByComponent with Assignable with Spi
 
   private [core] def formalPast(delay : Int) : this.type = {
     val ret = cloneOf(this)
-    for((to, from) <- (ret.flatten, this.flatten).zipped){
+    for((to, from) <- ret.flatten.lazyZip(this.flatten)){
       to := from.formalPast(delay)
     }
     ret.asInstanceOf[this.type]
@@ -846,7 +848,7 @@ trait Data extends ContextUser with NameableByComponent with Assignable with Spi
 
     val ret = cloneOf(this)
 
-    for((dst, src) <- (ret.flatten, this.flatten).zipped){
+    for((dst, src) <- ret.flatten.lazyZip(this.flatten)){
       dst := src.getAheadValue()
     }
 

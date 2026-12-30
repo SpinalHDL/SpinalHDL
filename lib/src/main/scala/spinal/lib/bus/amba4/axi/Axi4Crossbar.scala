@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
@@ -209,7 +210,7 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
               inputsCount = readConnections.length
             )
             applyName(slave,"arbiter",arbiter)
-            for ((input, master) <- (arbiter.io.inputs, readConnections).zipped) {
+            for ((input, master) <- arbiter.io.inputs.lazyZip(readConnections)) {
               if(!masterToDecodedSlave(master.master)(slave).isInstanceOf[Axi4ReadOnly])
                 println("???")
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4ReadOnly]
@@ -234,7 +235,7 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
               routeBufferSize = 4
             )
             applyName(slave,"arbiter",arbiter)
-            for ((input, master) <- (arbiter.io.inputs, writeConnections).zipped) {
+            for ((input, master) <- arbiter.io.inputs.lazyZip(writeConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4WriteOnly]
             }
             writeOnlyBridger.getOrElse[(Axi4WriteOnly,Axi4WriteOnly) => Unit](slave,_ >> _).apply(arbiter.io.output,slave)
@@ -270,13 +271,13 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
             )
             applyName(slave,"arbiter",arbiter)
 
-            for ((input, master) <- (arbiter.io.readInputs, readConnections).zipped) {
+            for ((input, master) <- arbiter.io.readInputs.lazyZip(readConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4ReadOnly]
             }
-            for ((input, master) <- (arbiter.io.writeInputs, writeConnections).zipped) {
+            for ((input, master) <- arbiter.io.writeInputs.lazyZip(writeConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4WriteOnly]
             }
-            for ((input, master) <- (arbiter.io.sharedInputs, sharedConnections).zipped) {
+            for ((input, master) <- arbiter.io.sharedInputs.lazyZip(sharedConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4Shared]
             }
             sharedBridger.getOrElse[(Axi4Shared,Axi4Shared) => Unit](slave,_ >> _).apply(arbiter.io.output,slave)

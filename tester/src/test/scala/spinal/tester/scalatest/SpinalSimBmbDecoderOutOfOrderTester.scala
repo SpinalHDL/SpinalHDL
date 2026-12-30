@@ -1,6 +1,7 @@
 package spinal.tester.scalatest
 
 import org.scalatest.funsuite.AnyFunSuite
+
 import spinal.core._
 import spinal.core.sim._
 import spinal.lib.{StreamFifoMultiChannelSharedSpace, master, slave}
@@ -9,6 +10,7 @@ import spinal.lib.bus.bmb.{Bmb, BmbAccessParameter, BmbDecoder, BmbDecoderOutOfO
 import spinal.lib.bus.misc.{DefaultMapping, SizeMapping}
 import spinal.lib.eda.bench.{Bench, Rtl, XilinxStdTargets}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
@@ -212,7 +214,7 @@ object SpinalSimBmbDecoderOutOfOrderSynthesisBench extends App{
       sum += widthOf(input.cmd.payload)
       sum += widthOf(input.rsp.payload)
 
-      (decoder.io.outputs, outputs).zipped.foreach{case (d, o) =>
+      decoder.io.outputs.lazyZip(outputs).foreach{case (d, o) =>
         o.cmd << d.cmd
         o.rsp >> d.rsp
         sum += widthOf(d.cmd.payload)

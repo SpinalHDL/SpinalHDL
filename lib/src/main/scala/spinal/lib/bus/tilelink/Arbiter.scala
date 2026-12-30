@@ -2,6 +2,8 @@ package spinal.lib.bus.tilelink
 
 import spinal.core._
 import spinal.lib._
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 object Arbiter{
@@ -39,7 +41,7 @@ case class Arbiter(upsNodes : Seq[NodeParameters], downNode : NodeParameters) ex
   val a = new Area{
     val arbiter = StreamArbiterFactory().roundRobin.lambdaLock[ChannelA](_.isLast()).build(ChannelA(obp.toBusParameter()), upsNodes.size)
 //    (arbiter.io.inputs, ups).zipped.foreach(_ connectFromRelaxed _.a)
-    (arbiter.io.inputs, ups).zipped.foreach{(arb, up) =>
+    arbiter.io.inputs.lazyZip(ups).foreach{(arb, up) =>
       arb.arbitrationFrom(up.a)
       arb.payload.weakAssignFrom(up.a.payload)
     }
@@ -59,7 +61,7 @@ case class Arbiter(upsNodes : Seq[NodeParameters], downNode : NodeParameters) ex
 
   val c = obp.withBCE generate new Area{
     val arbiter = StreamArbiterFactory().roundRobin.lambdaLock[ChannelC](_.isLast()).build(ChannelC(obp.toBusParameter()), upsNodes.filter(_.withBCE).size)
-    (arbiter.io.inputs, ups.filter(_.p.withBCE)).zipped.foreach(_ << _.c)
+    arbiter.io.inputs.lazyZip(ups.filter(_.p.withBCE)).foreach(_ << _.c)
     arbiter.io.output >> io.down.c
 //    io.down.c.source(obp.m.sourceWidth-sourceOffsetWidth, sourceOffsetWidth bits) := arbiter.io.chosen
   }
@@ -77,7 +79,7 @@ case class Arbiter(upsNodes : Seq[NodeParameters], downNode : NodeParameters) ex
 
   val e = obp.withBCE generate new Area{
     val arbiter = StreamArbiterFactory().roundRobin.transactionLock.build(ChannelE(obp.toBusParameter()), upsNodes.filter(_.withBCE).size)
-    (arbiter.io.inputs, ups.filter(_.p.withBCE)).zipped.foreach(_ << _.e)
+    arbiter.io.inputs.lazyZip(ups.filter(_.p.withBCE)).foreach(_ << _.e)
     arbiter.io.output >> io.down.e
   }
 }

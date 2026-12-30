@@ -11,6 +11,7 @@ import spinal.lib.bus.misc.{BusSlaveFactory, SizeMapping}
 import spinal.lib.sim.{MemoryRegionAllocator, SparseMemory, StreamDriver, StreamReadyRandomizer}
 import spinal.lib.system.dma.sg.DmaSg.{Channel, Parameter}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
@@ -1187,7 +1188,7 @@ object DmaSg{
         when(!valid){
           valid setWhen(arbiter.oh.orR)
           oh := arbiter.oh
-          for((channel, e) <- (channels, arbiter.oh).zipped) when(e){
+          for((channel, e) <- channels.lazyZip(arbiter.oh)) when(e){
             channel.ll.waitDone := True
             channel.ll.writeDone := arbiter.head
             channel.ll.justASync := arbiter.isJustASink
@@ -1273,7 +1274,7 @@ object DmaSg{
           def mapChannel[T <: Data](f : ChannelLogic => T, gen : Channel => Boolean, byte : Int, bit : Int): Unit = {
             val bitOffset = (byte % beatBytes)*8 + bit
             when(beatHit(byte)){
-              for((channel, e) <- (channels, oh).zipped) if(gen(channel.cp) && channel.cp.linkedListFromMemory) when(e){
+              for((channel, e) <- channels.lazyZip(oh)) if(gen(channel.cp) && channel.cp.linkedListFromMemory) when(e){
                 val target = f(channel)
                 target.assignFromBits(io.sgRead.rsp.data(bitOffset, widthOf(target) bits))
               }
@@ -1296,7 +1297,7 @@ object DmaSg{
           mapChannel(_.ll.gotDescriptorStall, _ => true, statusOffset, 31)
 
           when(io.sgRead.rsp.fire && io.sgRead.rsp.last){
-            for ((channel, e) <- (channels, oh).zipped) when(e) {
+            for ((channel, e) <- channels.lazyZip(oh)) when(e) {
               channel.ll.readDone := True
             }
           }
@@ -1308,7 +1309,7 @@ object DmaSg{
         val oh = UIntToOh(rsp.channelId)
 
         when(rsp.fire) {
-          for ((channel, e) <- (channels, oh.asBools).zipped; if channel.cp.linkedListFromSg) when(e) {
+          for ((channel, e) <- channels.lazyZip(oh.asBools); if channel.cp.linkedListFromSg) when(e) {
             when(!channel.ll.readDone) {
               if (channel.cp.canRead) channel.push.m2b.address := rsp.srcAddress
               if (channel.cp.canWrite) channel.pop.b2m.address := rsp.dstAddress
@@ -1329,7 +1330,7 @@ object DmaSg{
 
         io.sgWrite.rsp.ready := True
         when(io.sgWrite.rsp.fire){
-          for ((channel, e) <- (channels, oh).zipped) when(e) {
+          for ((channel, e) <- channels.lazyZip(oh)) when(e) {
             channel.ll.writeDone := True
           }
         }
