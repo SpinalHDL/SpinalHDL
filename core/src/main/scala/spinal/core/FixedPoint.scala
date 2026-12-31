@@ -283,7 +283,7 @@ abstract class XFix[T <: XFix[T, R], R <: BitVector with Num[R]](val maxExp: Int
   }
 
   override def getMuxType[M <: Data](list: IterableOnce[M]): HardType[M] = {
-    val fixed = list.filter(u => !u.hasTag(tagTruncated)).toSeq
+    val fixed = list.iterator.filter(u => !u.hasTag(tagTruncated)).toSeq
     assert(fixed.nonEmpty, "Can't generate mux for all-truncated fixed point numbers")
     val muxMaxExp = fixed.map {
       case x: XFix[T,R] => x.maxExp

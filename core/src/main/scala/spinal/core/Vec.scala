@@ -34,7 +34,10 @@ import scala.collection.Seq
 trait VecFactory {
 
   def Vec[T <: Data](elements: IterableOnce[T], dataType : HardType[T] = null): Vec[T] = {
-    val vector = elements.toVector
+    val vector = elements match {
+      case v: Vector[T] => v
+      case _ => elements.iterator.toVector
+    }
 
     if(vector.nonEmpty) {
       new Vec(dataType, vector)

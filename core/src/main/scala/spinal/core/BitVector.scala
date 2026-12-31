@@ -553,7 +553,7 @@ abstract class BitVector extends BaseType with Widthable {
   }
 
   override def getMuxType[T <: Data](list: IterableOnce[T]) = {
-    val w = list.filter(!_.hasTag(tagAutoResize)).map(e => widthOf(e)).max
+    val w = list.iterator.filter(!_.hasTag(tagAutoResize)).map(e => widthOf(e)).max
     cloneOf(this).setWidth(w).asInstanceOf[T]
   }
 

@@ -997,7 +997,7 @@ class TraversableOnceAnyPimped[T <: Any](pimped: Seq[T]) {
   }
 
   class ReaderOh(val oh : IterableOnce[Bool], bypassIfSingle : Boolean = false) {
-    def apply[T2 <: Data](f : T => T2) = OHMux.or(oh.toIndexedSeq, pimped.map(f), bypassIfSingle)
+    def apply[T2 <: Data](f : T => T2) = OHMux.or(oh.iterator.toIndexedSeq, pimped.map(f), bypassIfSingle)
   }
 
   class ReaderSel(val sel : UInt) {
@@ -1310,8 +1310,8 @@ case class DataOr[T <: Data](dataType : HardType[T]) extends Area {
 
 object whenMasked {
   def apply[T](things : IterableOnce[T], conds : IterableOnce[Bool])(body : T => Unit): Unit = {
-    val thingsList = things.toList
-    val condsList = conds.toList
+    val thingsList = things.iterator.toList
+    val condsList = conds.iterator.toList
     assert(thingsList.size == condsList.size, s"number of things to mask (${things.size}) must match width of conditions (${condsList.size})")
     for((thing, cond) <- thingsList.lazyZip(condsList)) when(cond){ body(thing) }
   }
@@ -1323,7 +1323,7 @@ object whenMasked {
 
 object whenIndexed {
   def apply[T](things : IterableOnce[T], index : UInt, relaxedWidth : Boolean = false)(body : T => Unit): Unit ={
-    val thingsList = things.toList
+    val thingsList = things.iterator.toList
     var indexPatched = index
     if(indexPatched.hasTag(tagAutoResize)) indexPatched = index.resize(log2Up(things.size))
     assert(relaxedWidth || log2Up(thingsList.size) == widthOf(indexPatched), s"number of things to index (${thingsList.size}) can be indexed by ${widthOf(indexPatched)}-wide index")
