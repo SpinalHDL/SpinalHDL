@@ -136,7 +136,7 @@ class MuxOHImpl {
   def or[T <: Data](oneHot : collection.IndexedSeq[Bool],inputs : Vec[T], bypassIfSingle : Boolean): T = {
     assert(oneHot.size == inputs.size, s"MuxOH selector width (${oneHot.size}) must match number of elements (${inputs.size})")
     if(bypassIfSingle && inputs.size == 1) return CombInit(inputs.head)
-    val masked = (oneHot, inputs).zipped.map((sel, value) => sel ? value.asBits | B(0, widthOf(value) bits))
+    val masked = oneHot.lazyZip(inputs).map((sel, value) => sel ? value.asBits | B(0, widthOf(value) bits))
     masked.reduceBalancedTree(_ | _).as(inputs.head)
   }
 }

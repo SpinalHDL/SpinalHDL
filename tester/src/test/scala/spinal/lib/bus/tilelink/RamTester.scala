@@ -6,7 +6,9 @@ import spinal.lib.bus.tilelink
 import spinal.lib.bus.tilelink._
 import tilelink._
 import tilelink.fabric.sim._
+
 import org.scalatest.funsuite.AnyFunSuite
+
 import spinal.core.Component
 import spinal.lib.StreamPipe
 import spinal.lib.bus.misc.SizeMapping
@@ -16,6 +18,7 @@ import spinal.lib.sim.SparseMemory
 import spinal.lib.system.tag.PMA
 import spinal.sim.SimThread
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 class RamTester extends AnyFunSuite {
@@ -74,7 +77,7 @@ class RamTester extends AnyFunSuite {
         tb.slavesStuff.foreach(_.model.driver.driver.randomizeStallRate())
       }
 
-      val testers = (tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterTester(s, t.agent))
+      val testers = tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterTester(s, t.agent))
       //      val globalLock = Some(SimMutex()) //for test only
       val globalLock = Option.empty[SimMutex]
       testers.foreach(_.startPerSource(10000, globalLock))

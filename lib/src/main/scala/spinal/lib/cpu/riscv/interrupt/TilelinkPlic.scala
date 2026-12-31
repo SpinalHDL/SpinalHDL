@@ -27,7 +27,7 @@ class MappedPlic[T <: spinal.core.Data with IMasterSlave](sourceIds : Seq[Int],
     val targets = out Bits (targetIds.size bits)
   }
 
-  val gateways = (for ((source, id) <- (io.sources.asBools, sourceIds).zipped) yield PlicGatewayActiveHigh(
+  val gateways = (for ((source, id) <- io.sources.asBools.lazyZip(sourceIds)) yield PlicGatewayActiveHigh(
     source = source,
     id = id,
     priorityWidth = priorityWidth

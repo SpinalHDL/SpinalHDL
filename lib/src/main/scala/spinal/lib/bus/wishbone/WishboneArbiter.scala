@@ -25,7 +25,7 @@ object WishboneArbiter{
   def apply(masters: Seq[Wishbone], slave: Wishbone): WishboneArbiter = {
     val arbiter = new WishboneArbiter(slave.config, masters.size)
     arbiter.io.output <> slave
-    (arbiter.io.inputs, masters).zipped.map(_ <> _)
+    arbiter.io.inputs.lazyZip(masters).foreach(_ <> _)
     arbiter.setPartialName(slave,"arbiter")
   }
 }

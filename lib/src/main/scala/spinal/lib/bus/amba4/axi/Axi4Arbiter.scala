@@ -19,7 +19,7 @@ case class Axi4ReadOnlyArbiter(outputConfig: Axi4Config,inputsCount : Int) exten
   }
 
   val cmdArbiter = StreamArbiterFactory().roundRobin.build(Axi4Ar(inputConfig),inputsCount)
-  (cmdArbiter.io.inputs,io.inputs.map(_.readCmd)).zipped.map(_ <> _)
+  cmdArbiter.io.inputs.lazyZip(io.inputs.map(_.readCmd)).foreach(_ <> _)
   cmdArbiter.io.output <> io.output.readCmd
 
   io.output.readCmd.id.removeAssignments()
@@ -64,7 +64,7 @@ case class Axi4WriteOnlyArbiter(outputConfig: Axi4Config,
 
   // Route writeCmd
   val cmdArbiter = StreamArbiterFactory().roundRobin.build(Axi4Aw(inputConfig),inputsCount)
-  (cmdArbiter.io.inputs,io.inputs.map(_.writeCmd)).zipped.map(_ <> _)
+  cmdArbiter.io.inputs.lazyZip(io.inputs.map(_.writeCmd)).foreach(_ <> _)
   val (cmdOutputFork,cmdRouteFork) = StreamFork2(cmdArbiter.io.output)
   io.output.writeCmd << cmdOutputFork
   io.output.writeCmd.id.removeAssignments()
@@ -157,7 +157,7 @@ case class Axi4SharedArbiter(outputConfig: Axi4Config,
   })
 
   val cmdArbiter = StreamArbiterFactory().roundRobin.build(Axi4Arw(sharedInputConfig),inputsCount)
-  (inputsCmd,cmdArbiter.io.inputs).zipped.map(_ drive _)
+  inputsCmd.lazyZip(cmdArbiter.io.inputs).foreach(_ drive _)
   val (cmdOutputFork,cmdRouteFork) = StreamFork2(cmdArbiter.io.output)
   io.output.sharedCmd << cmdOutputFork
   io.output.sharedCmd.id.removeAssignments()

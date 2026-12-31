@@ -818,7 +818,7 @@ object StreamArbiter {
   object AssumeOhInput extends ArbitrationPolicy {
     override def apply(core: StreamArbiter[_ <: Data]) = new Area {
       import core._
-      (maskProposal, io.inputs).zipped.map(_ := _.valid)
+      maskProposal.lazyZip(io.inputs).foreach(_ := _.valid)
     }
   }
 
@@ -936,7 +936,7 @@ class StreamArbiter[T <: Data](dataType: HardType[T],
     io.chosenOH := 1
   }
   val multiPort = (portCount > 1) generate new Area {
-    io.output.valid := (io.inputs, maskRouted).zipped.map(_.valid & _).reduceBalancedTree(_ | _)
+    io.output.valid := (io.inputs: collection.IndexedSeq[Stream[T]]).lazyZip(maskRouted).map(_.valid & _).reduceBalancedTree(_ | _)
     io.output.payload := MuxOH(maskRouted,Vec(io.inputs.map(_.payload)))
     io.inputs.lazyZip(maskRouted).foreach { case(input, mask) => input.ready := mask & io.output.ready }
 
@@ -1283,7 +1283,7 @@ object StreamDemuxOh{
         output.payload := input.payload
         output
       })
-      input.ready    := (ret, oh).zipped.map(_.ready && _).orR
+      input.ready    := (ret: collection.IndexedSeq[Stream[T]]).lazyZip(oh).map(_.ready && _).orR
       ret
     }
   }

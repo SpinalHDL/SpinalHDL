@@ -1,6 +1,7 @@
 package spinal.tester.scalatest
 
 import org.scalatest.funsuite.AnyFunSuite
+
 import spinal.core._
 import spinal.core.sim._
 import spinal.lib._
@@ -10,6 +11,7 @@ import spinal.lib.cpu.riscv.interrupt.{PlicGatewayActiveHigh, PlicMapper, PlicMa
 import spinal.lib.sim._
 import spinal.sim._
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
 
@@ -37,7 +39,7 @@ class SpinalSimPlicTester extends SpinalSimFunSuite {
           val targets = out Bits (targetCount bits)
         }
 
-        val gateways = (for ((source, id) <- (io.sources.asBools, idMapping).zipped) yield PlicGatewayActiveHigh(
+        val gateways = (for ((source, id) <- io.sources.asBools.lazyZip(idMapping)) yield PlicGatewayActiveHigh(
           source = source,
           id = id,
           priorityWidth = priorityWidth
@@ -108,7 +110,7 @@ class SpinalSimPlicTester extends SpinalSimFunSuite {
         while (continue) {
           continue = false
           (0 until targetCount).foreach { targetId =>
-            val sourceId = (0 to sourceCount, idMapping).zipped.toSeq.sortBy(_._2).map(_._1).reduceLeft { (l, r) =>
+            val sourceId = (0 to sourceCount).lazyZip(idMapping).toSeq.sortBy(_._2).map(_._1).reduceLeft { (l, r) =>
               if (!sourcesPending(r) || !enables(targetId)(r) || (sourcesPending(l) && enables(targetId)(l) && priorities(l) >= priorities(r))) {
                 l
               } else {

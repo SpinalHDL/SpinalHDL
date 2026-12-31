@@ -11,6 +11,7 @@ class Axi4SharedOnChipRamTester extends SpinalTesterCocotbBase {
   override def noVhdl = true
 }
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.util.Random
 import org.scalatest.funsuite.AnyFunSuite
@@ -34,7 +35,7 @@ case class Axi4SharedOnChipRamMultiPortFixture(axiConfig: Axi4Config, wordCount:
     }
 
     val dut = Axi4SharedOnChipRamMultiPort(axiConfig, wordCount, portCount)
-    (io.axis, dut.io.axis).zipped map (_.toShared >> _)
+    io.axis.lazyZip(dut.io.axis).foreach(_.toShared >> _)
 }
 
 case class Axi4SharedOnChipRamMultiPortWithSoftresetFixture(config: Axi4Config, wordCount: BigInt, portCount: Int)

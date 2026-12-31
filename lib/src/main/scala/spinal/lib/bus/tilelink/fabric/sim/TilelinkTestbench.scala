@@ -16,6 +16,7 @@ import spinal.lib.sim.SparseMemory
 import spinal.lib.system.tag.{MemoryConnection, PMA}
 import spinal.sim.{SimError, SimThread}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.util.{Failure, Success, Try}
@@ -74,7 +75,7 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
 
   def doSimDirected(name: String)(body: MasterDebugTester => Unit): Unit = {
     doSim(name) { tb =>
-      val tester = new MasterDebugTester((tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterDebugTesterElement(s, t.agent)))
+      val tester = new MasterDebugTester(tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterDebugTesterElement(s, t.agent)))
       body(tester)
     }
   }
@@ -102,7 +103,7 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
     if (emits.withBCE) doSimDirected("coherencyT_B")(_.coverCoherencyT_B(8))
     if (emits.withBCE) doSimDirected("coherencyBx2_T_Bx2")(_.coverCoherencyBx2_T_Bx2(8))
     doSim("randomized") { tb =>
-      val testers = (tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterTester(s, t.agent))
+      val testers = tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterTester(s, t.agent))
       testers.foreach(_.startPerSource(100))
       testers.foreach(_.join())
       tb.waitCheckers()

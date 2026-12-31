@@ -70,7 +70,7 @@ case class BmbArbiter(inputsParameter : Seq[BmbParameter],
 
     val haltInv = invCounter.msb
     val forks = StreamFork(io.output.inv.haltWhen(haltInv), inputs.size)
-    val logics = for(((input, inputId), forkId) <- (inputs, inputsIndex).zipped.toSeq.zipWithIndex) yield new Area{
+    val logics = for(((input, inputId), forkId) <- inputs.lazyZip(inputsIndex).toSeq.zipWithIndex) yield new Area{
       val ackCounter = CounterUpDown(
         stateCount = 2 << log2Up(pendingInvMax),
         incWhen    = input.ack.fire,

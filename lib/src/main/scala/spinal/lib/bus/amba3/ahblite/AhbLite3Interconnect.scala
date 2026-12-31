@@ -153,7 +153,7 @@ case class AhbLite3CrossbarFactory(ahbLite3Config: AhbLite3Config){
       )
 
       val outputs = if(hasDefaultSlave) decoder.io.outputs :+ decoder.io.defaultSlave else decoder.io.outputs
-      masterToDecodedSlave(master) = (slaves.map(_._1), outputs).zipped.toMap
+      masterToDecodedSlave(master) = slaves.map(_._1).lazyZip(outputs).toMap
       decoder.io.input << master
 
       decoder.setPartialName(master, "decoder")

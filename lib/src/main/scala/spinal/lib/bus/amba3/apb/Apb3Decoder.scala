@@ -51,7 +51,7 @@ object Apb3Decoder{
     decoder.io.input <> master
     router.io.input  <> decoder.io.output
 
-    (slaves.map(_._1), router.io.outputs).zipped.map(_ << _)
+    slaves.map(_._1).lazyZip(router.io.outputs).foreach(_ << _)
 
     decoder.setPartialName(master, "decoder")
   }

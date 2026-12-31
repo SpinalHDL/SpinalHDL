@@ -50,7 +50,7 @@ case class BmbDecoder(p : BmbParameter,
       slaveBus.cmd.valid := input.valid && hitsS1(portId)
       slaveBus.cmd.payload := input.payload.resized
     }
-    input.ready := (hitsS1, io.outputs).zipped.map(_ && _.cmd.ready).orR || noHitS1
+    input.ready := (hitsS1: collection.IndexedSeq[Bool]).lazyZip(io.outputs).map(_ && _.cmd.ready).orR || noHitS1
 
     val rspPendingCounter = Reg(UInt(log2Up(pendingMax + 1) bits)) init(0)
     if (p.access.canSync)
@@ -216,7 +216,7 @@ case class BmbDecoderPerSource  (p : BmbParameter,
       slaveBus.cmd.payload := io.input.cmd.payload.resized
     }
 
-    io.input.cmd.ready := (hits, internalOutputs).zipped.map(_ && _.cmd.ready).orR
+    io.input.cmd.ready := (hits: collection.IndexedSeq[Bool]).lazyZip(internalOutputs).map(_ && _.cmd.ready).orR
 
     val sources = for((id, _) <- p.access.sources) yield new Area {
       val hit = io.input.cmd.source === id
@@ -333,7 +333,7 @@ case class BmbDecoderOutOfOrder(p : BmbParameter,
     }
 
     halt clearWhen(lock)
-    cmdFork.ready := ((hits, io.outputs).zipped.map(_ && _.cmd.ready).orR || B(hits) === 0) && !halt
+    cmdFork.ready := ((hits: collection.IndexedSeq[Bool]).lazyZip(io.outputs).map(_ && _.cmd.ready).orR || B(hits) === 0) && !halt
 
     sourceOrderingFifo.io.push.channel :=  UIntToOh(io.input.cmd.source, io.input.p.access.sourcesId.toSeq)
     sourceOrderingFifo.io.push.stream.arbitrationFrom(orderingFork.throwWhen(!orderingFork.isFirst))

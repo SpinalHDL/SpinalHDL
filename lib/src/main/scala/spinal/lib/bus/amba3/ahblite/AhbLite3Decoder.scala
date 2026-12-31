@@ -116,7 +116,7 @@ object AhbLite3Decoder{
     val decoder = new AhbLite3Decoder(master.config, slaves.map(_._2), defaultSlave != null)
 
     decoder.io.input << master
-    (slaves.map(_._1), decoder.io.outputs).zipped.map(_ << _)
+    slaves.map(_._1).lazyZip(decoder.io.outputs).foreach(_ << _)
 
     if(defaultSlave != null) defaultSlave << decoder.io.defaultSlave
 

@@ -35,7 +35,7 @@ object WishboneDecoder {
   def apply(master: Wishbone, slaves: Seq[(Wishbone, AddressMapping)], byteAddressedDecodings: Boolean): WishboneDecoder = {
     val decoder = new WishboneDecoder(master.config, slaves.map(_._2), byteAddressedDecodings)
     decoder.io.input <> master
-    (slaves.map(_._1), decoder.io.outputs).zipped.map(_ << _)
+    slaves.map(_._1).lazyZip(decoder.io.outputs).foreach(_ << _)
     decoder.setPartialName(master, "decoder")
   }
 }

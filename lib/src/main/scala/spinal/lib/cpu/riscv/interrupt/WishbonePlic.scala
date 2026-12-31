@@ -4,6 +4,8 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.wishbone._
 
+import scala.collection.compat._
+
 //Interrupt 0 can't be used
 class WishbonePlic(sourceCount : Int, targetCount : Int) extends Component{
   val priorityWidth = 2
@@ -16,7 +18,7 @@ class WishbonePlic(sourceCount : Int, targetCount : Int) extends Component{
     val targets = out Bits (targetCount bits)
   }
 
-  val gateways = (for ((source, id) <- (io.sources.asBools, 1 until sourceCount).zipped) yield PlicGatewayActiveHigh(
+  val gateways = (for ((source, id) <- io.sources.asBools.lazyZip(1 until sourceCount)) yield PlicGatewayActiveHigh(
     source = source,
     id = id,
     priorityWidth = priorityWidth

@@ -209,7 +209,7 @@ case class PipelinedMemoryBusDecoder(busConfig : PipelinedMemoryBusConfig, mappi
     io.outputs(0) <> io.input
   } else new Area {
     val hits = Vec(Bool(), mappings.size)
-    for ((slaveBus, memorySpace, hit) <- (io.outputs, mappings, hits).zipped) yield {
+    io.outputs.lazyZip(mappings).lazyZip(hits).foreach { (slaveBus, memorySpace, hit) =>
       hit := (memorySpace match {
         case DefaultMapping => !hits.filterNot(_ == hit).orR
         case _ => memorySpace.hit(io.input.cmd.address)
@@ -218,7 +218,7 @@ case class PipelinedMemoryBusDecoder(busConfig : PipelinedMemoryBusConfig, mappi
       slaveBus.cmd.payload := io.input.cmd.payload.resized
     }
     val noHit = if (!hasDefault) !hits.orR else False
-    io.input.cmd.ready := (hits, io.outputs).zipped.map(_ && _.cmd.ready).orR || noHit
+    io.input.cmd.ready := (hits: collection.IndexedSeq[Bool]).lazyZip(io.outputs).map(_ && _.cmd.ready).orR || noHit
 
     val rspPendingCounter = Reg(UInt(log2Up(pendingMax + 1) bits)) init (0)
     rspPendingCounter := rspPendingCounter + U(io.input.cmd.fire && !io.input.cmd.write) - U(io.input.rsp.valid)
