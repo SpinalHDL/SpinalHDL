@@ -12,6 +12,10 @@ on:
         required: true
         type: string
 
+env:
+  BUILD_TOOL: mill
+  SCALA_VERSION: ${{ inputs.scala_version }}
+
 jobs:
     compile:
         runs-on: ubuntu-latest
@@ -28,7 +32,7 @@ jobs:
           with:
             path: |
               **/
-            key: ${{ inputs.runner_os }}-compiled-${{ inputs.github_sha }}
+            key: ${{ inputs.runner_os }}-compiled-${{ env.BUILD_TOOL }}-${{ env.SCALA_VERSION }}-${{ inputs.github_sha }}
     
     idslplugin-test:
         needs: compile

@@ -22,11 +22,15 @@ jobs:
       runner_os: 'Linux'
       github_sha: ${{ github.sha }}
       docker_image_version: 'v1.5.1-scala-2.12'
+      cache_dependencies: true
 
   scaladoc:
     needs: run-test
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      BUILD_TOOL: sbt
+      SCALA_VERSION: '2.12.18'
     container:
       image: ghcr.io/spinalhdl/docker:v1.5.1-scala-2.12
     steps:

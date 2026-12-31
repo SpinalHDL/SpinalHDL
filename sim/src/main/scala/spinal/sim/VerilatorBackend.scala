@@ -98,6 +98,7 @@ class VerilatorBackend(val config: VerilatorBackendConfig) extends Backend {
 #include <stdint.h>
 #include <string>
 #include <memory>
+#include <stdexcept>
 #include <jni.h>
 #include <iostream>
 #include <verilated.h>
@@ -106,7 +107,10 @@ class VerilatorBackend(val config: VerilatorBackendConfig) extends Backend {
 #ifdef TRACE
 #include "verilated_${format.ext}_c.h"
 #endif
-#include "V${config.toplevelName}__Syms.h"
+#include <verilated_syms.h>
+#ifdef COVERAGE
+#include <verilated_cov.h>
+#endif
 
 using namespace std;
 
@@ -260,9 +264,9 @@ public:
     uint32_t timeCheck;
     bool waveEnabled;
     bool gotFinish;
-    VerilatedContext* contextp;  // Restore context support
-    V${config.toplevelName} *top;
-    ISignalAccess *signalAccess[${config.signals.length}];
+    unique_ptr<VerilatedContext> contextp;
+    unique_ptr<V${config.toplevelName}> top;
+    unique_ptr<ISignalAccess> signalAccess[${config.signals.length}];
     #ifdef TRACE
 	  Verilated${format.ext.capitalize}C tfp;
 	  #endif
@@ -270,10 +274,18 @@ public:
     int32_t time_precision;
     std::string wavePath;
 
+    void* signalData(const char* scopeName, const char* name, VerilatedVarType type) {
+      const auto* scope = contextp->scopeFind(scopeName);
+      const auto* var = scope ? scope->varFind(name) : nullptr;
+      if (!var || !var->datap() || var->vltype() != type)
+        throw runtime_error(string("Cannot bind Verilator signal ") + scopeName + "." + name);
+      return var->datap();
+    }
+
     Wrapper_${uniqueId}(const char * name, const char * wavePath, int seed){
       this->wavePath = wavePath;
 
-      contextp = new VerilatedContext;
+      contextp.reset(new VerilatedContext);
       contextp->randReset(2);
       contextp->randSeed(seed);
       
@@ -282,22 +294,27 @@ public:
       simHandle${uniqueId} = this;
       time = 0;
       gotFinish = false;
-      top = new V${config.toplevelName}();
+      top.reset(new V${config.toplevelName}(contextp.get()));
       
       timeCheck = 0;
       lastFlushAt = high_resolution_clock::now();
       waveEnabled = true;
 ${    val signalInits = for((signal, id) <- config.signals.zipWithIndex) yield {
-      val typePrefix = if(signal.dataType.width <= 8) "CData"
-      else if(signal.dataType.width <= 16) "SData"
-      else if(signal.dataType.width <= 32) "IData"
-      else if(signal.dataType.width <= 64) "QData"
-      else "WData"
-      val enforcedCast = if(signal.dataType.width > 64) ".data()" else ""
-      val signalReference = s"top->${signal.path.map(_.replace("$", "__024").replace("__", "___05F")).mkString("->")}"
-      val memPatch = if(signal.dataType.isMem) "[0]" else ""
-
-      s"      signalAccess[$id] = new ${typePrefix}SignalAccess($signalReference$memPatch$enforcedCast ${if(signal.dataType.width > 64) s" , ${signal.dataType.width}, ${if(signal.dataType.isInstanceOf[SIntDataType]) "true" else "false"}" else ""});\n"
+      val (typePrefix, varType) = if(signal.width <= 8) ("CData", "VLVT_UINT8")
+      else if(signal.width <= 16) ("SData", "VLVT_UINT16")
+      else if(signal.width <= 32) ("IData", "VLVT_UINT32")
+      else if(signal.width <= 64) ("QData", "VLVT_UINT64")
+      else ("WData", "VLVT_WDATA")
+      val name = signal.path.last
+      val reference = if(signal.path.size == 1) {
+        val port = name.replace("__", "___05F").replace("$", "__024")
+        s"top->$port" + (if(signal.width > 64) ".data()" else "")
+      } else {
+        val scope = signal.path.init.mkString("TOP.", ".", "")
+        s"""static_cast<$typePrefix*>(signalData("$scope", "$name", $varType))"""
+      }
+      val wideArgs = if(signal.width > 64) s", ${signal.width}, ${signal.dataType.isInstanceOf[SIntDataType]}" else ""
+      s"      signalAccess[$id].reset(new ${typePrefix}SignalAccess($reference$wideArgs));\n"
 
     }
 
@@ -320,22 +337,16 @@ ${    val signalInits = for((signal, id) <- config.signals.zipWithIndex) yield {
       tfp.close();
       #endif
       #ifdef COVERAGE
-      VerilatedCov::write((wavePath + "${if(config.vcdPrefix != null) config.vcdPrefix + "_" else ""}" + "coverage.dat").c_str());
+      contextp->coveragep()->write((wavePath + "${if(config.vcdPrefix != null) config.vcdPrefix + "_" else ""}" + "coverage.dat").c_str());
       #endif
     }
 
     virtual ~Wrapper_${uniqueId}(){
-      for(int idx = 0;idx < ${config.signals.length};idx++){
-          delete signalAccess[idx];
-      }
-
       // Verilated::runFlushCallbacks();
       // Verilated::runExitCallbacks();
 
       //contextp->threadContextp()->gotFinish(true);
       top->final();
-      delete top;
-      delete contextp;
     }
 
 };
@@ -379,7 +390,13 @@ JNIEXPORT Wrapper_${uniqueId} * API JNICALL ${jniPrefix}newHandle_1${uniqueId}
     #endif
     const char* ch = env->GetStringUTFChars(name, 0);
     const char* wavePathCh = env->GetStringUTFChars(wavePath, 0);
-    Wrapper_${uniqueId} *handle = new Wrapper_${uniqueId}(ch, wavePathCh, seedValue);
+    Wrapper_${uniqueId} *handle = nullptr;
+    try {
+      handle = new Wrapper_${uniqueId}(ch, wavePathCh, seedValue);
+    } catch (const std::exception& e) {
+      simHandle${uniqueId} = nullptr;
+      env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), e.what());
+    }
     env->ReleaseStringUTFChars(name, ch);
     env->ReleaseStringUTFChars(wavePath, wavePathCh);
     return handle;
@@ -544,6 +561,11 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
       .map('"' + _.replace("\\","/") + '"').mkString(" ")
 
     val verilatorBinFilename = if(isWindows) "verilator_bin.exe" else "verilator"
+    val verilatorVersionProcess = Process(Seq(verilatorBinFilename, "--version"), new File(workspacePath))
+    val verilatorVersion = verilatorVersionProcess.lineStream.mkString("\n")
+    val verilatorVersionDeci = BigDecimal("([0-9]+\\.[0-9]+)".r.findFirstIn(verilatorVersion).get)
+    // Verilator 4 needs threading enabled for each simulation thread to have its own context.
+    val threadArgs = if(verilatorVersionDeci < 5) "--threads 1" else ""
 
     // allow a user to overwrite/add verilator flags, e.g. C++ version
     // if the default is too old (see e.g. #278)
@@ -559,6 +581,7 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
        | -LDFLAGS -fvisibility=hidden
        | -CFLAGS -DVL_USER_FINISH=1
        | --autoflush  
+       | $threadArgs
        | --output-split 5000
        | --output-split-cfuncs 500
        | --output-split-ctrace 500
@@ -588,10 +611,6 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
     var workspaceCacheDir: File = null
     var hashCacheDir: File = null
 
-    val verilatorVersionProcess = Process(Seq(verilatorBinFilename, "--version"), new File(workspacePath))
-    val verilatorVersion = verilatorVersionProcess.lineStream.mkString("\n") // blocks and throws an exception if exit status != 0
-    val verilatorVersionDeci = BigDecimal("([0-9]+\\.[0-9]+)".r.findFirstIn(verilatorVersion).get)
-
     if (cacheEnabled) {
       // calculate hash of verilator version+options and source file contents
 
@@ -614,6 +633,8 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
       md.update(config.simulatorFlags.mkString(" ").getBytes())
       md.update(0.toByte)
       md.update(verilatorVersion.getBytes())
+      md.update(0.toByte)
+      md.update(threadArgs.getBytes())
 
 
       def hashFile(md: MessageDigest, file: File) = {

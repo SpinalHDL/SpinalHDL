@@ -9,4 +9,4 @@ runs:
       with:
         path: |
           **/
-        key: ${{ runner.os }}-compiled-${{ github.sha }}
+        key: ${{ runner.os }}-compiled-${{ env.BUILD_TOOL }}-${{ env.SCALA_VERSION }}-${{ github.sha }}
