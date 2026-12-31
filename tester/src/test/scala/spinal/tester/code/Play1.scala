@@ -275,7 +275,7 @@ object ImplicitTest extends App {
 }
 
 class Titi[A <: Int]() {
-  val s: Symbol = 'x
+  val s: Symbol = Symbol("x")
 
 
 }
