@@ -132,7 +132,7 @@ object ClockDomain {
     var clockEnable: Bool = null
     if (withClockEnable) {
       clockEnable = Bool()
-      clockEnable.setName((if (name != "") name + "_clkEn" else "clkEn") + (if (config.resetActiveLevel == HIGH) "" else "n"))
+      clockEnable.setName((if (name != "") name + "_clkEn" else "clkEn") + (if (config.clockEnableActiveLevel == HIGH) "" else "n"))
     }
 
     val clockDomain = ClockDomain(clock, reset, dummyArg, softReset, clockEnable, config,  frequency)
