@@ -1162,7 +1162,7 @@ object DmaSg{
         val oh = OHMasking.first(requests)
         val sel = OHMasking.first(requests)
         def channel[T <: Data](f: ChannelLogic => T, keep : ChannelLogic => Boolean = _ => true) = {
-          val (ohFiltered, channelsFiltered) = (oh.toSeq, channels).zipped.filter((a,b) => keep(b))
+          val (ohFiltered, channelsFiltered) = oh.zip(channels).filter(p => keep(p._2)).unzip
           MuxOH(B(ohFiltered), channelsFiltered.map(f))
         }
         val head = channel(_.ll.head)

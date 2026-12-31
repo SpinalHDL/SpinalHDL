@@ -16,8 +16,8 @@ case class BmbDecoder(p : BmbParameter,
                       pipelinedDecoder : Boolean = false,
                       pipelinedHalfPipe : Boolean = false) extends Component{
 
-  val mappingWithWrite = (mappings, capabilities).zipped.filter((x,y) => y.access.canWrite)._1
-  val mappingWithRead = (mappings, capabilities).zipped.filter((x,y) => y.access.canRead)._1
+  val mappingWithWrite = mappings.zip(capabilities).collect { case (m, c) if c.access.canWrite => m }
+  val mappingWithRead = mappings.zip(capabilities).collect { case (m, c) if c.access.canRead => m }
 
   assert(!AddressMapping.verifyOverlapping(mappingWithWrite), "BMB address decoding overlapping")
   assert(!AddressMapping.verifyOverlapping(mappingWithRead), "BMB address decoding overlapping")
