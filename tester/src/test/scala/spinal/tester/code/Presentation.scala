@@ -1225,7 +1225,7 @@ object SinFir {
     })
 
     def applyFirTo(that : SInt) : SInt = {
-      val firMul = for((coef,value) <- (firCoefs, History(that, firLength)).zipped) yield {
+      val firMul = firCoefs.lazyZip(History(that, firLength)).map { (coef, value) =>
         (coef * value) >> resolutionWidth
       }
       firMul.foldLeft(S(0,resolutionWidth + log2Up(firLength) bits))(_ + _)

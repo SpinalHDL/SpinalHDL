@@ -257,7 +257,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
         sclkIo.D_OUT_0 <> sclk.write(0)
         sclkIo.D_OUT_1 <> RegNext(sclk.write(1))
 
-        val datas = for ((data, pin) <- (data, spi.data).zipped) yield new Area {
+        val datas = (data: collection.IndexedSeq[XdrPin]).lazyZip(spi.data).map((data, pin) => new Area {
           val dataIo = ice40.SB_IO.ddrRegistredInout()
           dataIo.PACKAGE_PIN := pin
           dataIo.CLOCK_ENABLE := True
@@ -270,7 +270,7 @@ case class SpiXdrMaster(val p : SpiXdrParameter) extends Bundle with IMasterSlav
           dataIo.INPUT_CLK := ClockDomain.current.readClockWire
           data.read(0) := dataIo.D_IN_0
           data.read(1) := RegNext(dataIo.D_IN_1)
-        }
+        })
       }
     }
     spi
