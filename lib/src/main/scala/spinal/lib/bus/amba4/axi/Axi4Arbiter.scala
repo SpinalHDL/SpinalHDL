@@ -75,6 +75,10 @@ case class Axi4WriteOnlyArbiter(outputConfig: Axi4Config,
   val routeDataInput = io.inputs(routeBuffer.payload).writeData
   io.output.writeData.valid := routeBuffer.valid && routeDataInput.valid
   io.output.writeData.payload  := routeDataInput.payload
+  if (inputConfig.useWid) {
+    io.output.writeData.id.removeAssignments()
+    io.output.writeData.id := (routeBuffer.payload @@ routeDataInput.payload.id)
+  }
   io.inputs.zipWithIndex.foreach{case(input,idx) => {
     input.writeData.ready := routeBuffer.valid && io.output.writeData.ready && routeBuffer.payload === idx
   }}
@@ -174,6 +178,10 @@ case class Axi4SharedArbiter(outputConfig: Axi4Config,
     val routeDataInput = writeDataInputs.apply(routeBuffer.payload)
     io.output.writeData.valid := routeBuffer.valid && routeDataInput.valid
     io.output.writeData.payload := routeDataInput.payload
+    if (outputConfig.useWid) {
+      io.output.writeData.id.removeAssignments()
+      io.output.writeData.id := (routeBuffer.payload @@ routeDataInput.payload.id.resize(widthOf(cmdOutputFork.id)))
+    }
     writeDataInputs.zipWithIndex.foreach { case (input, idx) => {
       input.ready := routeBuffer.valid && io.output.writeData.ready && routeBuffer.payload === idx
     }}
