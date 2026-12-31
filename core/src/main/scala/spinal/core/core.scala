@@ -745,7 +745,7 @@ package object core extends BaseTypeFactory with BaseTypeCast {
   /**
    * Extension methods for providing balanced reduce for utility optimization
    */
-  implicit class TraversableOnceBalancedPimped[T](pimped: TraversableOnce[T]) {
+  implicit class TraversableOnceBalancedPimped[T](pimped: IterableOnce[T]) {
     def reduceBalanced(op: (T, T) => T): T = reduceBalanced(op, (value, _) => value)
 
     def reduceBalanced(op: (T, T) => T, levelBridge: (T, Int) => T): T = {

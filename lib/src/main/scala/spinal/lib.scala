@@ -7,7 +7,8 @@ import spinal.lib.TraversableOncePimped
 import spinal.lib.bus.misc.AddressTransformer
 import spinal.lib.generator.Export
 
-import scala.collection.{Iterable, Seq, TraversableOnce}
+import scala.collection.compat._
+import scala.collection.{Iterable, Seq}
 import scala.collection.generic.Growable
 
 package object lib  {
@@ -41,11 +42,11 @@ package object lib  {
   implicit def AnyPimpedDef[T <: Any](that: T) : AnyPimped[T] = new AnyPimped(that)
 
   //implicit def easyStream[T <: Bundle](that: Stream[T]) = that.data
-  implicit def traversableOncePimped[T <: Data](that: TraversableOnce[T]) : TraversableOncePimped[T]= new TraversableOncePimped[T](that.toSeq)
-  implicit def traversableOnceBoolPimped(that: TraversableOnce[Bool]) : TraversableOnceBoolPimped = new TraversableOnceBoolPimped(that.toSeq)
-  implicit def traversableOnceAnyPimped[T <: Any](that: TraversableOnce[T]) : TraversableOnceAnyPimped[T] = new TraversableOnceAnyPimped(that.toSeq)
-  implicit def traversableOnceAnyTuplePimped[T <: Any, T2 <: Any](that: TraversableOnce[(T, T2)]) : TraversableOnceAnyTuplePimped[T, T2] = new TraversableOnceAnyTuplePimped(that.toSeq)
-  implicit def traversableOnceAddressTransformerPimped(that: TraversableOnce[AddressTransformer]) : TraversableOnceAddressTransformerPimped =  new TraversableOnceAddressTransformerPimped(that.toSeq)
+  implicit def traversableOncePimped[T <: Data](that: IterableOnce[T]) : TraversableOncePimped[T]= new TraversableOncePimped[T](that.toSeq)
+  implicit def traversableOnceBoolPimped(that: IterableOnce[Bool]) : TraversableOnceBoolPimped = new TraversableOnceBoolPimped(that.toSeq)
+  implicit def traversableOnceAnyPimped[T <: Any](that: IterableOnce[T]) : TraversableOnceAnyPimped[T] = new TraversableOnceAnyPimped(that.toSeq)
+  implicit def traversableOnceAnyTuplePimped[T <: Any, T2 <: Any](that: IterableOnce[(T, T2)]) : TraversableOnceAnyTuplePimped[T, T2] = new TraversableOnceAnyTuplePimped(that.toSeq)
+  implicit def traversableOnceAddressTransformerPimped(that: IterableOnce[AddressTransformer]) : TraversableOnceAddressTransformerPimped =  new TraversableOnceAddressTransformerPimped(that.toSeq)
 
   implicit def growableAnyPimped[T <: Any](that: Growable[T]) : GrowableAnyPimped[T] = new GrowableAnyPimped(that)
 

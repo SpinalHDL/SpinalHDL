@@ -33,7 +33,7 @@ import scala.collection.Seq
   */
 trait VecFactory {
 
-  def Vec[T <: Data](elements: TraversableOnce[T], dataType : HardType[T] = null): Vec[T] = {
+  def Vec[T <: Data](elements: IterableOnce[T], dataType : HardType[T] = null): Vec[T] = {
     val vector = elements.toVector
 
     if(vector.nonEmpty) {
@@ -221,7 +221,7 @@ class Vec[T <: Data](var _dataType : HardType[T], val vec: Vector[T]) extends Mu
 
 
     val ret = dataType()
-    def rec(ret : Data, elements : Traversable[Data]): Unit = {
+    def rec(ret : Data, elements : Iterable[Data]): Unit = {
       ret match {
         case ret : MultiData =>{
           val iRet = ret.elements.iterator

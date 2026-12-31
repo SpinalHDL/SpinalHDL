@@ -2,6 +2,7 @@ package spinal.core
 
 import spinal.idslplugin.Location
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 import scala.math.BigDecimal.RoundingMode
 
@@ -110,7 +111,7 @@ object AFix {
 //    new AFix(maxRaw*BigInt(2).pow(-exp)+(BigInt(2).pow(-exp)*maxRaw.signum-maxRaw.signum),
 //      minRaw*BigInt(2).pow(-exp), exp)
 
-  def holding(values: TraversableOnce[AFix]) : AFix = {
+  def holding(values: IterableOnce[AFix]) : AFix = {
     val param = holdingParams(values)
     new AFix(
       maxRaw = param._1,
@@ -120,7 +121,7 @@ object AFix {
   }
 
 
-  def holdingParams(values: TraversableOnce[AFix]) : (BigInt, BigInt, Int) = {
+  def holdingParams(values: IterableOnce[AFix]) : (BigInt, BigInt, Int) = {
     val ex = values.map(_.exp).min
     (
       values.map(e => e.maxRaw << (e.exp - ex).max(0)).max,
@@ -1261,8 +1262,8 @@ class AFix(val maxRaw: BigInt, val minRaw: BigInt, val exp: Int) extends MultiDa
   override def clone: this.type = new AFix(maxRaw, minRaw, exp).asInstanceOf[this.type]
 
   def hasParametersOf(that : AFix) : Boolean = this.maxRaw == that.maxRaw && this.minRaw == that.minRaw && this.exp == that.exp
-  override def getMuxType[T <: Data](list: TraversableOnce[T]) = {
-    val p = AFix.holdingParams(list.asInstanceOf[TraversableOnce[AFix]])
+  override def getMuxType[T <: Data](list: IterableOnce[T]) = {
+    val p = AFix.holdingParams(list.asInstanceOf[IterableOnce[AFix]])
     HardType(new AFix(p._1, p._2, p._3).asInstanceOf[T])
   }
 
