@@ -101,6 +101,12 @@ class SpinalEnum(var defaultEncoding: SpinalEnumEncoding = native) extends Namea
   /** Contains all elements of the enumeration */
   @dontName val elements = ArrayBuffer[SpinalEnumElement[this.type]]()
 
+  // Enum definitions are often JVM-global objects that concurrent elaborations rename
+  // (owner-prefixed -> absolute); a reader must not see the new name with the old mode.
+  override def getName(default: String): String = synchronized(super.getName(default))
+  override def isUnnamed: Boolean = synchronized(super.isUnnamed)
+  override def setName(name: String, namePriority: Byte): this.type = synchronized(super.setName(name, namePriority))
+
   def getSignature() : Any = List(getName(""), defaultEncoding.getSignature(), isPrefixEnable, isGlobalEnable, elements.map(_.getSignature()).toList)
 
   def apply() = craft()
