@@ -69,7 +69,7 @@ class UsbDeviceCtrlTester extends SpinalAnyFunSuite{
         ctrl.write(0, i*4)
       }
       ctrl.write(deviceAddress | 0x100, UsbDeviceCtrl.Regs.ADDRESS)
-      ctrl.write(0xFFFFFFFFl, UsbDeviceCtrl.Regs.INTERRUPT)
+      ctrl.write(0xFFFFFFFFL, UsbDeviceCtrl.Regs.INTERRUPT)
       ctrl.write(0x5, UsbDeviceCtrl.Regs.CONFIG)
       assert(dut.ctrl.regs.address.value.toInt == deviceAddress)
 
@@ -82,14 +82,14 @@ class UsbDeviceCtrlTester extends SpinalAnyFunSuite{
       assert(dut.ctrl.regs.address.enable.toBoolean == false)
       dut.phyCd.waitSampling(100)
       assert(ctrl.read(UsbDeviceCtrl.Regs.INTERRUPT) == 1 << 16)
-      ctrl.write(0xFFFFFFFFl, UsbDeviceCtrl.Regs.INTERRUPT)
+      ctrl.write(0xFFFFFFFFL, UsbDeviceCtrl.Regs.INTERRUPT)
 
       println(s"suspend started at $simTime")
       usbAgent.emitSuspend()
       usbAgent.waitDone()
       dut.phyCd.waitSampling(100)
       assert(ctrl.read(UsbDeviceCtrl.Regs.INTERRUPT) == 1 << 18)
-      ctrl.write(0xFFFFFFFFl, UsbDeviceCtrl.Regs.INTERRUPT)
+      ctrl.write(0xFFFFFFFFL, UsbDeviceCtrl.Regs.INTERRUPT)
 
 
       println(s"resume started at $simTime")
@@ -97,7 +97,7 @@ class UsbDeviceCtrlTester extends SpinalAnyFunSuite{
       usbAgent.waitDone()
       dut.phyCd.waitSampling(100)
       assert(ctrl.read(UsbDeviceCtrl.Regs.INTERRUPT) == 1 << 19)
-      ctrl.write(0xFFFFFFFFl, UsbDeviceCtrl.Regs.INTERRUPT)
+      ctrl.write(0xFFFFFFFFL, UsbDeviceCtrl.Regs.INTERRUPT)
 
       newFrame()
       assert(ctrl.read(UsbDeviceCtrl.Regs.FRAME) == frameCounter)

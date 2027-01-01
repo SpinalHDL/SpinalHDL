@@ -13,7 +13,7 @@ object O1{
          b     : Int,
          ccccc : Int,
          d     : Int,
-         e     : Int) {
+         e     : Int): Unit = {
 
   }
 

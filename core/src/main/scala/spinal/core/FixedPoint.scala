@@ -23,6 +23,7 @@ package spinal.core
 import spinal.core.internals.ScopeStatement
 import spinal.idslplugin.Location
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -281,8 +282,8 @@ abstract class XFix[T <: XFix[T, R], R <: BitVector with Num[R]](val maxExp: Int
     }
   }
 
-  override def getMuxType[M <: Data](list: TraversableOnce[M]): HardType[M] = {
-    val fixed = list.filter(u => !u.hasTag(tagTruncated)).toSeq
+  override def getMuxType[M <: Data](list: IterableOnce[M]): HardType[M] = {
+    val fixed = list.iterator.filter(u => !u.hasTag(tagTruncated)).toSeq
     assert(fixed.nonEmpty, "Can't generate mux for all-truncated fixed point numbers")
     val muxMaxExp = fixed.map {
       case x: XFix[T,R] => x.maxExp

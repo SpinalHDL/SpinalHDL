@@ -384,21 +384,21 @@ class StateDelay(cyclesCount: AnyRef, minWidth: Int)(implicit stateMachineAccess
     extends State
     with StateCompletionTrait {
 
-  def this(cyclesCount: BigInt)(implicit stateMachineAccessor: StateMachineAccessor) {
+  def this(cyclesCount: BigInt)(implicit stateMachineAccessor: StateMachineAccessor) = {
     this(cyclesCount, log2Up(cyclesCount + 1))
   }
-  def this(cyclesCount: Int)(implicit stateMachineAccessor: StateMachineAccessor) {
+  def this(cyclesCount: Int)(implicit stateMachineAccessor: StateMachineAccessor) = {
     this(BigInt(cyclesCount))
   }
   /** Create a StateDelay with a TimeNumber */
-  def this(time: TimeNumber)(implicit stateMachineAccessor: StateMachineAccessor) {
+  def this(time: TimeNumber)(implicit stateMachineAccessor: StateMachineAccessor) = {
     this(((time.toBigDecimal * ClockDomain.current.frequency.getValue.toBigDecimal)
       .setScale(0, BigDecimal.RoundingMode.UP)).toBigInt)
   }
-  def this(cyclesCount: CyclesCount)(implicit stateMachineAccessor: StateMachineAccessor) {
+  def this(cyclesCount: CyclesCount)(implicit stateMachineAccessor: StateMachineAccessor) = {
     this(cyclesCount.value)
   }
-  def this(cyclesCount: UInt)(implicit stateMachineAccessor: StateMachineAccessor) {
+  def this(cyclesCount: UInt)(implicit stateMachineAccessor: StateMachineAccessor) = {
     this(cyclesCount, cyclesCount.getWidth)
   }
   val cache = stateMachineAccessor

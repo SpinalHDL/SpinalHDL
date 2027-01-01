@@ -18,7 +18,7 @@ case class comms_engine_control() extends Bundle with IMasterSlave{
 }
 
 object Miaou{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Component{
       val inputs = Vec((comms_engine_control()),1)
       val output = inputs(0).address

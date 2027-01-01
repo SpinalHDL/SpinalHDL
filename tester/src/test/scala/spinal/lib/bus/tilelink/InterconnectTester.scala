@@ -872,7 +872,7 @@ class InterconnectTester extends AnyFunSuite{
       n0 << dma.filter.down
 
       val something = simpleSlave(20, 32, m2sTransfers = readWrite)
-      something.node at 0xE0000000l of n0
+      something.node at 0xE0000000L of n0
 
       //Will manage memory coherency
       val hub = new HubFiber()
@@ -881,7 +881,7 @@ class InterconnectTester extends AnyFunSuite{
       //Define the main memory of the SoC (ex : DDR)
       val memory = simpleSlave(28, 32)
       memory.node.addTag(PMA.MAIN)
-      memory.node at 0x80000000l of hub.down
+      memory.node at 0x80000000L of hub.down
 
       //Define all the peripherals / low performance stuff, ex uart, scratch ram, rom, ..
       val peripheral = new Area{

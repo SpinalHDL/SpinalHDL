@@ -2,6 +2,7 @@ package spinal.lib.misc.pipeline
 
 import spinal.core._
 
+import scala.collection.compat._
 import scala.collection.{Seq, mutable}
 import scala.collection.mutable.ArrayBuffer
 
@@ -67,7 +68,7 @@ class NodesBuilder() extends Area {
   }
 
   def genStagedPipeline(): Unit = {
-    for ((up, down) <- (nodes, nodes.tail).zipped) {
+    for ((up, down) <- nodes.lazyZip(nodes.tail)) {
       connectors += StageLink(up, down).setCompositeName(this, "connector")
     }
     Builder(connectors)

@@ -20,7 +20,7 @@ import scala.concurrent.{Await, Future}
  */
 
 object CoreFMaxQuartusBench {
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     import scala.concurrent.ExecutionContext
     //import java.util.concurrent.Executors
     //implicit val ec = ExecutionContext.fromExecutorService(Executors.newWorkStealingPool(6))

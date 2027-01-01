@@ -3,6 +3,7 @@ package spinal.lib.pipeline
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
@@ -48,14 +49,14 @@ class Pipeline extends Area {
   }
 
   def connect(sequentially : Seq[Stage])(logics : => Seq[ConnectionLogic]): Unit ={
-    for((m, s) <- (sequentially.dropRight(1), sequentially.tail).zipped){
+    for((m, s) <- sequentially.dropRight(1).lazyZip(sequentially.tail)){
       connect(m, s)(logics.toList :_*)
     }
   }
 
   def newStages(count : Int)(logics : => Seq[ConnectionLogic]): List[Stage] ={
     val sequentially = List.fill(count)(new Stage)
-    for((m, s) <- (sequentially.dropRight(1), sequentially.tail).zipped){
+    for((m, s) <- sequentially.dropRight(1).lazyZip(sequentially.tail)){
       connect(m, s)(logics.toList :_*)
     }
     sequentially

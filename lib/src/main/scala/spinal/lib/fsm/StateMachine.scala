@@ -384,7 +384,7 @@ class StateMachine extends Area with StateMachineAccessor with ScalaLocated {
     * 
     * @see [[https://spinalhdl.github.io/SpinalDoc-RTD/master/SpinalHDL/Libraries/fsm.html#notes-about-using-state-value FSM library doc about accessing state value]]
     */
-  def postBuild(body : => Unit){
+  def postBuild(body : => Unit): Unit = {
     builded match {
       case false => postBuildTasks += (() => body)
       case true => body

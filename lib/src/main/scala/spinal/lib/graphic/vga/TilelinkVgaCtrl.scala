@@ -365,7 +365,7 @@ object ColorConversion {
 //    }
 
     var line = 0
-    def show(r : Int, g : Int, b : Int) {
+    def show(r : Int, g : Int, b : Int): Unit = {
       val (y, cb, cr) = rgbToYCbCr(r, g, b)
       println(f"mww 0x${0x40c00000+line*640/2}%x ${f"0x${cr}%02x${y}%02x${cb}%02x${y}%02x"} ${640/2*20}")
       line += 20

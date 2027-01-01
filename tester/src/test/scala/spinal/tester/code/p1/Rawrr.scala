@@ -4,7 +4,7 @@ import spinal.core._
 import spinal.core.fiber._
 
 object MyScalaProgramme{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("Hello world")
 
     var message = "Hello world";
@@ -18,7 +18,7 @@ class MyToplevel() extends Component {
 }
 
 object MyScalaProgramme1{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new MyToplevel())
   }
 }
@@ -48,7 +48,7 @@ class MyToplevel4() extends Component {
 
 
 object MyScalaProgramme2{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val message = "Hello world";
     if(message.contains("Hello")){
       println("all good")
@@ -69,7 +69,7 @@ class MyToplevel5(doOr : Boolean) extends Component {
 }
 
 object GenerateToplevel{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new MyToplevel5(doOr = true))
   }
 }
@@ -88,7 +88,7 @@ class MyToplevel6() extends Component {
 }
 
 object GenerateToplevel6{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new MyToplevel6())
   }
 }
@@ -114,7 +114,7 @@ class MyToplevel7() extends Component {
 
 
 object GenerateToplevel7{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new MyToplevel7())
   }
 }
@@ -122,7 +122,7 @@ object GenerateToplevel7{
 
 
 object MyScalaProgramme3{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val message = "Hello world";
     if(message.contains("Hello")){
       println("all good")
@@ -150,7 +150,7 @@ class MyToplevel8() extends Component {
 
 
 object GenerateToplevel8{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new MyToplevel8())
   }
 }

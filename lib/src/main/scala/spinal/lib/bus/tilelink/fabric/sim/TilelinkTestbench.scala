@@ -16,9 +16,9 @@ import spinal.lib.sim.SparseMemory
 import spinal.lib.system.tag.{MemoryConnection, PMA}
 import spinal.sim.{SimError, SimThread}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
-import scala.compat.Platform.EOL
 import scala.util.{Failure, Success, Try}
 import scala.collection.Seq
 
@@ -67,13 +67,15 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
       }
     } match {
       case Success(_) =>
-      case Failure(e) => errors ++= s"$separator$name FAILED !!! with :\n" + e + EOL + e.getStackTrace().mkString("", EOL, EOL) + separator
+      case Failure(e) =>
+        val eol = System.lineSeparator()
+        errors ++= s"$separator$name FAILED !!! with :\n" + e + eol + e.getStackTrace().mkString("", eol, eol) + separator
     }
   }
 
   def doSimDirected(name: String)(body: MasterDebugTester => Unit): Unit = {
     doSim(name) { tb =>
-      val tester = new MasterDebugTester((tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterDebugTesterElement(s, t.agent)))
+      val tester = new MasterDebugTester(tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterDebugTesterElement(s, t.agent)))
       body(tester)
     }
   }
@@ -85,7 +87,7 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
     }
   }
 
-  def testAll(){
+  def testAll(): Unit = {
     val emits = nodes.map(_.bus.p.node.m.emits).reduce(_ mincover _)
     if (emits.get.some) doSimDirected("get")(_.coverGet(2))
     if (emits.putFull.some) doSimDirected("putf")(_.coverPutFullData(2))
@@ -101,7 +103,7 @@ class TilelinkTester[T <: Component](cGen: => T, simConfig : SpinalSimConfig = S
     if (emits.withBCE) doSimDirected("coherencyT_B")(_.coverCoherencyT_B(8))
     if (emits.withBCE) doSimDirected("coherencyBx2_T_Bx2")(_.coverCoherencyBx2_T_Bx2(8))
     doSim("randomized") { tb =>
-      val testers = (tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterTester(s, t.agent))
+      val testers = tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterTester(s, t.agent))
       testers.foreach(_.startPerSource(100))
       testers.foreach(_.join())
       tb.waitCheckers()

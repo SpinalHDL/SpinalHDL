@@ -9,7 +9,7 @@ object Test1 {
     }
     io.result := io.a || io.b || io.c
   }
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     spinal.core.SpinalVerilog(new TopLevel)
   }
 }

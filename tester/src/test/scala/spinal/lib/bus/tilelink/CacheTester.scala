@@ -5,7 +5,9 @@ import spinal.core.sim._
 import spinal.lib.bus.tilelink
 import tilelink._
 import tilelink.fabric.sim._
+
 import org.scalatest.funsuite.AnyFunSuite
+
 import spinal.core.Component
 import spinal.lib.slave
 import spinal.lib.bus.misc.SizeMapping
@@ -15,6 +17,7 @@ import spinal.lib.bus.tilelink.sim.{Block, MasterAgent, MasterDebugTester, Maste
 import spinal.lib.system.tag.PMA
 import spinal.sim.SimThread
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 class CacheTester extends AnyFunSuite{
@@ -134,7 +137,7 @@ class CacheTester extends AnyFunSuite{
       tester.doSim(name) { tb =>
         if(flushParam != null) initFlushBus(tb.dut.flush)
         val directed = new MasterDebugTester(
-          (tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterDebugTesterElement(s, t.agent))
+          tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterDebugTesterElement(s, t.agent))
         )
         body(directed)
       }
@@ -206,7 +209,7 @@ class CacheTester extends AnyFunSuite{
       })
 
       //      delayed(2147898761l-1000000)(enableSimWave())
-      val testers = (tb.masterSpecs, tb.mastersStuff).zipped.map((s, t) => new MasterTester(s, t.agent))
+      val testers = tb.masterSpecs.lazyZip(tb.mastersStuff).map((s, t) => new MasterTester(s, t.agent))
       //      val globalLock = Some(SimMutex()) //for test only
       val globalLock = Option.empty[SimMutex]
       testers.foreach(_.startPerSource(10000, globalLock))

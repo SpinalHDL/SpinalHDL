@@ -22,7 +22,7 @@ class Stage(implicit _pip: Pipeline = null)  extends Area {
     _pip.connect(_pip.stagesSet.takeWhile(_ != this).last, this)(connection)
   }
 
-  def this(connection: ConnectionLogic)(implicit _pip: Pipeline) {
+  def this(connection: ConnectionLogic)(implicit _pip: Pipeline) = {
     this()
     chainConnect(connection)
   }

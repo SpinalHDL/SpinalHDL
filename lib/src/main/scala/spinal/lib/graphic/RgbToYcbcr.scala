@@ -3,6 +3,8 @@ package spinal.lib.graphic
 import spinal.core._
 import spinal.lib.misc.pipeline._
 
+import scala.collection.compat._
+
 class RgbToYcbcr(rgbConfig : RgbConfig,
                  ycbcrConfig: YcbcrConfig,
                  RGB: Payload[Rgb],
@@ -21,7 +23,7 @@ class RgbToYcbcr(rgbConfig : RgbConfig,
       val values = for (i <- 0 to iMax) yield {
         var value = BigInt(0)
         var ptr = 0
-        for((f, w) <- (factors, widths).zipped){
+        for((f, w) <- factors.lazyZip(widths)){
           value += ((i * f).floor.toLong << ptr)
           ptr += w
         }

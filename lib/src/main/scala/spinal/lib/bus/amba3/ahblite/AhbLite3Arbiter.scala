@@ -28,6 +28,8 @@ package spinal.lib.bus.amba3.ahblite
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
+
 
 /**
   * AHB Lite arbiter
@@ -72,7 +74,7 @@ case class AhbLite3Arbiter(ahbLite3Config: AhbLite3Config, inputsCount: Int, rou
       maskProposal := OHMasking.first(requests)
 
     val requestIndex     = OHToUInt(maskRouted)
-    io.output.HSEL      := (io.inputs, maskRouted.asBools).zipped.map(_.HSEL & _).reduceBalancedTree(_ | _)
+    io.output.HSEL      := (io.inputs: collection.IndexedSeq[AhbLite3]).lazyZip(maskRouted.asBools).map(_.HSEL & _).reduceBalancedTree(_ | _)
     io.output.HADDR     := io.inputs(requestIndex).HADDR
     io.output.HREADY    := io.inputs(requestIndex).HREADY
     io.output.HWRITE    := io.inputs(requestIndex).HWRITE
@@ -85,7 +87,7 @@ case class AhbLite3Arbiter(ahbLite3Config: AhbLite3Config, inputsCount: Int, rou
     val dataIndex        = RegNextWhen(requestIndex, io.output.HSEL && io.output.HREADY)
     io.output.HWDATA    := io.inputs(dataIndex).HWDATA
 
-    for((input,requestRouted) <- (io.inputs,maskRouted.asBools).zipped){
+    for((input,requestRouted) <- io.inputs.lazyZip(maskRouted.asBools)){
       input.HRDATA    := io.output.HRDATA
       input.HRESP     := io.output.HRESP
       input.HREADYOUT := (!requestRouted && !input.HSEL) || (requestRouted && io.output.HREADYOUT)

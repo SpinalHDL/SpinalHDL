@@ -11,6 +11,8 @@ import spinal.lib.system.dma.sg2
 import spinal.lib.system.dma.sg2._
 import spinal.lib.system.dma.sg2.sim.{SimCtrl, SimReadOnlyDescriptor, SimWriteOnlyDescriptor}
 import spinal.tester.code.SpinalAnyFunSuite
+
+import scala.collection.compat._
 import scala.collection.Seq
 import scala.collection.mutable
 import scala.collection.mutable.{ArrayBuffer, Queue}
@@ -99,7 +101,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
           for (i <- 0 to 3) allowedWrites += d.physicalAddress + DmaSgWriteOnly.statusAt + i
           tasks += task
           chain += d
-          log(data.size + " -> overflow\n")
+          log(s"${data.size} -> overflow\n")
           packets += new BsbPacket(0, 0, data, true)
         } else {
           if(simRandom.nextFloat() < 1.1){
@@ -130,7 +132,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
             packetData ++= data
             tasks += task
             chain += d
-            log(data.size + " -> ")
+            log(s"${data.size} -> ")
             if (isLast) {
               log("last\n")
               packets += new BsbPacket(0, 0, packetData.clone(), isLast)
@@ -142,7 +144,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
         val tail = new SimWriteOnlyDescriptor(allocator.allocateAligned(32, 32).base.toLong)
         chain += tail
 
-        for ((self, next) <- (chain, chain.tail).zipped) {
+        for ((self, next) <- chain.lazyZip(chain.tail)) {
           self.next = next.physicalAddress
           self.statusCompleted = false
         }
@@ -170,7 +172,7 @@ class SpinalSimDmaSg2WriteOnlyTester extends SpinalAnyFunSuite{
         log("Got :\n")
         for(d <- chain.dropRight(1)){
           d.read(mem.mem)
-          log(d.statusBytes + " -> ")
+          log(s"${d.statusBytes} -> ")
           if(d.statusLast) log(" last\n")
           val t = tasks.dequeue()
           assert(t.descriptor == d)

@@ -23,6 +23,7 @@ package spinal.core
 import spinal.core.internals._
 import spinal.idslplugin.Location
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 
@@ -551,8 +552,8 @@ abstract class BitVector extends BaseType with Widthable {
       head.source.toString
   }
 
-  override def getMuxType[T <: Data](list: TraversableOnce[T]) = {
-    val w = list.filter(!_.hasTag(tagAutoResize)).map(e => widthOf(e)).max
+  override def getMuxType[T <: Data](list: IterableOnce[T]) = {
+    val w = list.iterator.filter(!_.hasTag(tagAutoResize)).map(e => widthOf(e)).max
     cloneOf(this).setWidth(w).asInstanceOf[T]
   }
 

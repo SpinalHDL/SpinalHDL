@@ -94,7 +94,7 @@ class RiscvAhbLite3(coreConfig : RiscvCoreConfig,iCacheConfig : InstructionCache
 }
 
 object RiscvAhbLite3{
-   def main(args: Array[String]) {
+   def main(args: Array[String]): Unit = {
      val debug = true
      val interruptCount = 4
  

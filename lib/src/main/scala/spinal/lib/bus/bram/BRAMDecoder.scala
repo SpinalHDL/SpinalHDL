@@ -29,6 +29,8 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
+
 
 object BRAMDecoder{
 
@@ -43,7 +45,7 @@ object BRAMDecoder{
     decoder.io.input <> master
 
     // connect all slave to the decoder
-    (slaves.map(_._1), decoder.io.outputs).zipped.map(_ << _)
+    slaves.map(_._1).lazyZip(decoder.io.outputs).foreach(_ << _)
 
     decoder
   }
@@ -75,7 +77,7 @@ class BRAMDecoder(inputConfig: BRAMConfig, decodings: Seq[SizeMapping]) extends 
     output.en     := io.input.en && sel(index)
   }
 
-  for((decoding, psel) <- (decodings, sel.asBools).zipped){
+  for((decoding, psel) <- decodings.lazyZip(sel.asBools)){
     psel := decoding.hit(io.input.addr) & io.input.en
   }
 

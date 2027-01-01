@@ -2,7 +2,7 @@ package spinal.sim
 
 import spinal.sim.vpi._
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 /*
 # you need setup synopsys tools env first, Example:

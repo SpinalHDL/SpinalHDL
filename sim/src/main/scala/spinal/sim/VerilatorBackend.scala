@@ -4,10 +4,11 @@ import java.io.{File, PrintWriter}
 import javax.tools.JavaFileObject
 import net.openhft.affinity.impl.VanillaCpuLayout
 import org.apache.commons.io.FileUtils
+
 import spinal.SpinalEnv
 
 import java.security.MessageDigest
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
@@ -541,7 +542,7 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
     }
 
     val rtlIncludeDirsArgs = config.rtlIncludeDirs.map(e => s"-I${new File(e).getAbsolutePath}")
-      .map('"' + _.replace("\\","/") + '"').mkString(" ")
+      .map("\"" + _.replace("\\","/") + "\"").mkString(" ")
 
     val verilatorBinFilename = if(isWindows) "verilator_bin.exe" else "verilator"
 
@@ -577,7 +578,7 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
                                                   e.endsWith(".sv") || 
                                                   e.endsWith(".h"))
                                      .map(new File(_).getAbsolutePath)
-                                     .map('"' + _.replace("\\","/") + '"')
+                                     .map("\"" + _.replace("\\","/") + "\"")
                                      .mkString(" ")}
        | --exe $workspaceName/$wrapperCppName
        | $envFlags
@@ -778,7 +779,6 @@ JNIEXPORT void API JNICALL ${jniPrefix}disableWave_1${uniqueId}
        """.stripMargin
 
     val verilatorNativeImplFile = new DynamicCompiler.InMemoryJavaFileObject(s"wrapper_${workspaceName}.VerilatorNative", verilatorNativeImplCode)
-    import collection.JavaConverters._
     DynamicCompiler.compile(List[JavaFileObject](verilatorNativeImplFile).asJava, s"${workspacePath}/${workspaceName}")
   }
 

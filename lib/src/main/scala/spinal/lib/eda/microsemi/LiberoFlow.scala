@@ -87,7 +87,7 @@ run_tool -name {VERIFYTIMING} -script {} -defvar {} -defvars {}
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new StreamFifo(Bits(8 bits), 128).setDefinitionName("fifo128"))
     val report = LiberoFlow(
       liberoPath="C:/eda/Microsemi/Libero_v11.0/Designer/bin",

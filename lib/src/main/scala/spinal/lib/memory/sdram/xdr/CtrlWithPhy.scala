@@ -12,6 +12,7 @@ import spinal.lib.memory.sdram.sdr.sim.SdramModel
 import spinal.lib.memory.sdram.xdr.phy.SdrInferedPhy
 import spinal.lib.sim.Phase
 
+import scala.collection.compat._
 import scala.util.Random
 
 
@@ -73,7 +74,7 @@ class CtrlWithoutPhy(val p : CtrlParameter, pl : PhyLayout) extends Component{
   val cpa = CoreParameterAggregate(p.core, pl, p.ports.map(port => BmbAdapter.corePortParameter(port, pl)))
 
   val bmbAdapter = for(port <- p.ports) yield BmbAdapter(port, cpa)
-  (bmbAdapter, io.bmb).zipped.foreach(_.io.input <> _)
+  bmbAdapter.lazyZip(io.bmb).foreach(_.io.input <> _)
 
   val core = Core(cpa)
   core.io.ports <> Vec(bmbAdapter.map(_.io.output))
@@ -105,7 +106,7 @@ class CtrlWithoutPhyBmb(val p : CtrlParameter, pl : PhyLayout, ctrlParameter : B
   val cpa = CoreParameterAggregate(p.core, pl, p.ports.map(port => BmbAdapter.corePortParameter(port, pl)))
 
   val bmbAdapter = for(port <- p.ports) yield BmbAdapter(port, cpa)
-  (bmbAdapter, io.bmb).zipped.foreach(_.io.input <> _)
+  bmbAdapter.lazyZip(io.bmb).foreach(_.io.input <> _)
 
   val core = Core(cpa)
   core.io.ports <> Vec(bmbAdapter.map(_.io.output))

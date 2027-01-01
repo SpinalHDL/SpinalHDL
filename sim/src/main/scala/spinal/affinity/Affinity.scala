@@ -2,7 +2,7 @@ package spinal.affinity
 
 object Affinity {
   var warningFired = System.getProperty("os.name").contains("Win")
-  def apply(cpuId : Int) {
+  def apply(cpuId : Int): Unit = {
     try {
       if(!warningFired) net.openhft.affinity.Affinity.setAffinity(cpuId)
     } catch{
@@ -14,7 +14,7 @@ object Affinity {
   }
 
 
-  def apply(set : java.util.BitSet) {
+  def apply(set : java.util.BitSet): Unit = {
     try {
       if(!warningFired) net.openhft.affinity.Affinity.setAffinity(set)
     } catch{

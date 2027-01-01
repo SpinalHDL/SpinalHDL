@@ -11,6 +11,7 @@ import spinal.lib.bus.misc.{BusSlaveFactory, SizeMapping}
 import spinal.lib.sim.{MemoryRegionAllocator, SparseMemory, StreamDriver, StreamReadyRandomizer}
 import spinal.lib.system.dma.sg.DmaSg.{Channel, Parameter}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.util.Random
@@ -1161,7 +1162,7 @@ object DmaSg{
         val oh = OHMasking.first(requests)
         val sel = OHMasking.first(requests)
         def channel[T <: Data](f: ChannelLogic => T, keep : ChannelLogic => Boolean = _ => true) = {
-          val (ohFiltered, channelsFiltered) = (oh.toSeq, channels).zipped.filter((a,b) => keep(b))
+          val (ohFiltered, channelsFiltered) = oh.zip(channels).filter(p => keep(p._2)).unzip
           MuxOH(B(ohFiltered), channelsFiltered.map(f))
         }
         val head = channel(_.ll.head)
@@ -1187,7 +1188,7 @@ object DmaSg{
         when(!valid){
           valid setWhen(arbiter.oh.orR)
           oh := arbiter.oh
-          for((channel, e) <- (channels, arbiter.oh).zipped) when(e){
+          for((channel, e) <- channels.lazyZip(arbiter.oh)) when(e){
             channel.ll.waitDone := True
             channel.ll.writeDone := arbiter.head
             channel.ll.justASync := arbiter.isJustASink
@@ -1270,17 +1271,17 @@ object DmaSg{
           beatCounter := (beatCounter + 1).resized
 
           def beatHit(offset : Int) = offset/beatBytes === beatCounter
-          def mapChannel[T <: Data](f : ChannelLogic => T, gen : Channel => Boolean, byte : Int, bit : Int){
+          def mapChannel[T <: Data](f : ChannelLogic => T, gen : Channel => Boolean, byte : Int, bit : Int): Unit = {
             val bitOffset = (byte % beatBytes)*8 + bit
             when(beatHit(byte)){
-              for((channel, e) <- (channels, oh).zipped) if(gen(channel.cp) && channel.cp.linkedListFromMemory) when(e){
+              for((channel, e) <- channels.lazyZip(oh)) if(gen(channel.cp) && channel.cp.linkedListFromMemory) when(e){
                 val target = f(channel)
                 target.assignFromBits(io.sgRead.rsp.data(bitOffset, widthOf(target) bits))
               }
             }
           }
 
-          def map[T <: Data](that : T, byte : Int, bit : Int){
+          def map[T <: Data](that : T, byte : Int, bit : Int): Unit = {
             val bitOffset = byte % beatBytes + bit
             when(beatHit(byte)){
               that.assignFromBits(io.sgRead.rsp.data(bitOffset, widthOf(that) bits))
@@ -1296,7 +1297,7 @@ object DmaSg{
           mapChannel(_.ll.gotDescriptorStall, _ => true, statusOffset, 31)
 
           when(io.sgRead.rsp.fire && io.sgRead.rsp.last){
-            for ((channel, e) <- (channels, oh).zipped) when(e) {
+            for ((channel, e) <- channels.lazyZip(oh)) when(e) {
               channel.ll.readDone := True
             }
           }
@@ -1308,7 +1309,7 @@ object DmaSg{
         val oh = UIntToOh(rsp.channelId)
 
         when(rsp.fire) {
-          for ((channel, e) <- (channels, oh.asBools).zipped; if channel.cp.linkedListFromSg) when(e) {
+          for ((channel, e) <- channels.lazyZip(oh.asBools); if channel.cp.linkedListFromSg) when(e) {
             when(!channel.ll.readDone) {
               if (channel.cp.canRead) channel.push.m2b.address := rsp.srcAddress
               if (channel.cp.canWrite) channel.pop.b2m.address := rsp.dstAddress
@@ -1329,7 +1330,7 @@ object DmaSg{
 
         io.sgWrite.rsp.ready := True
         when(io.sgWrite.rsp.fire){
-          for ((channel, e) <- (channels, oh).zipped) when(e) {
+          for ((channel, e) <- channels.lazyZip(oh)) when(e) {
             channel.ll.writeDone := True
           }
         }
@@ -1599,7 +1600,7 @@ abstract class DmaSgTesterCtrl(clockDomain: ClockDomain){
   }
   def channelInterruptConfigure(channel : Int, mask : Int): Unit = {
     val channelAddress = channelToAddress(channel)
-    ctrlWrite(0xFFFFFFFFl, channelAddress+0x54)
+    ctrlWrite(0xFFFFFFFFL, channelAddress+0x54)
     ctrlWrite(mask, channelAddress+0x50)
   }
   def channelStop(channel : Int): Unit ={
@@ -1657,7 +1658,7 @@ abstract class DmaSgTester(p : DmaSg.Parameter,
     writesAllowed(address) = ((e._1, e._2 + 1, e._3))
   }
 
-  val memoryReserved = MemoryRegionAllocator(base = 0, size = 1l << p.writeAddressWidth)
+  val memoryReserved = MemoryRegionAllocator(base = 0, size = 1L << p.writeAddressWidth)
 
   val outputs = for(outputId <- 0 until p.outputs.size) yield new {
     val readyDriver = StreamReadyRandomizer(outputsIo(outputId), clockDomain)
@@ -1790,7 +1791,7 @@ abstract class DmaSgTester(p : DmaSg.Parameter,
   }
   def channelInterruptConfigure(channel : Int, mask : Int): Unit = {
     val channelAddress = channelToAddress(channel)
-    ctrlWrite(0xFFFFFFFFl, channelAddress+0x54)
+    ctrlWrite(0xFFFFFFFFL, channelAddress+0x54)
     ctrlWrite(mask, channelAddress+0x50)
   }
   def channelStop(channel : Int): Unit ={
@@ -2504,7 +2505,7 @@ abstract class DmaSgTester(p : DmaSg.Parameter,
     }
   }
 
-  def waitCompletion() {
+  def waitCompletion(): Unit = {
     channelAgent.foreach(e => e.join())
     clockDomain.waitSampling(1000)
   }

@@ -3,6 +3,8 @@ package spinal.lib.memory.sdram.xdr
 import spinal.core._
 import spinal.lib._
 
+import scala.collection.compat._
+
 case class CoreParameterAggregate(cp : CoreParameter, pl : PhyLayout, cpp : Seq[CorePortParameter]){
   def backendContextWidth = cpp.map(_.contextWidth).max
   def portCount = cpp.size
@@ -40,6 +42,6 @@ case class Core(cpa : CoreParameterAggregate) extends Component {
   backend.io.writeDatas <> Vec(io.ports.filter(_.cpp.canWrite).map(_.writeData))
   backend.io.phy <> io.phy
   backend.io.soft <> io.soft
-  (backend.io.outputs, io.ports).zipped.foreach(_.toStream <> _.rsp)
+  backend.io.outputs.lazyZip(io.ports).foreach(_.toStream <> _.rsp)
 }
 

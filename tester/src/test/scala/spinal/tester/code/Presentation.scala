@@ -15,6 +15,7 @@ import spinal.lib.graphic.Rgb
 import spinal.lib.misc.{Prescaler, Timer}
 
 
+import scala.collection.compat._
 import scala.util.Random
 
 object C0 {
@@ -74,7 +75,7 @@ object C3 {
     io.output := a_and_b | not_c
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyComponent)
     println("DONE")
@@ -116,7 +117,7 @@ object C4 {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyTopLevel)
     println("DONE")
@@ -209,7 +210,7 @@ object C8 {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyColorSelector(4, 8))
     println("DONE")
@@ -257,7 +258,7 @@ object C9 {
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("START")
     SpinalVhdl(new MyColorSummer(4, 8))
     println("DONE")
@@ -365,9 +366,9 @@ object C10_removed {
       this.data := that.data
     }
 
-    def <-<(that: Stream[T])
+    def <-<(that: Stream[T]): Unit
 
-    def </<(that: Stream[T])
+    def </<(that: Stream[T]): Unit
 
     def &(cond: Bool): Stream[T]
 
@@ -375,7 +376,7 @@ object C10_removed {
 
     def fire: Bool
 
-    def throwWhen(cond: Bool)
+    def throwWhen(cond: Bool): Unit
   }
 
 
@@ -467,7 +468,7 @@ object C13b {
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new MyComponent)
   }
 
@@ -559,7 +560,7 @@ object C15 {
     val hit  = hits.reduce((a,b) => a || b)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(StreamRgbAdder(RGB(5, 6, 5), 4)) //Generate the VHDL for a 4 srcPort and a RGB config of 5,6,5 bits
   }
 
@@ -852,7 +853,7 @@ object t10 {
 
   val arrayOfStreamA = Vec(Stream(Bool()), 10)
   val arrayOfStreamB = Vec(Stream(Bool()), 10)
-  (arrayOfStreamA, arrayOfStreamB).zipped.foreach(_ >> _)
+  arrayOfStreamA.lazyZip(arrayOfStreamB).foreach(_ >> _)
 
   for (i <- 0 to 10) {
     arrayOfStreamA(i) >> arrayOfStreamB(i)
@@ -991,7 +992,7 @@ class AND_Gate extends Component {
 
 object AND_Gate {
   // Let's go
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new AND_Gate)
   }
 }
@@ -1022,7 +1023,7 @@ class CustomClockExample extends Component {
 
 
 object CustomClockExample{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new CustomClockExample)
   }
 }
@@ -1044,7 +1045,7 @@ class ExternalClockExample extends Component {
 
 
 object ExternalClockExample{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new ExternalClockExample)
   }
 }
@@ -1082,7 +1083,7 @@ object RgbToGray{
   }
 
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new RgbToGray)
   }
 }
@@ -1224,7 +1225,7 @@ object SinFir {
     })
 
     def applyFirTo(that : SInt) : SInt = {
-      val firMul = for((coef,value) <- (firCoefs, History(that, firLength)).zipped) yield {
+      val firMul = firCoefs.lazyZip(History(that, firLength)).map { (coef, value) =>
         (coef * value) >> resolutionWidth
       }
       firMul.foldLeft(S(0,resolutionWidth + log2Up(firLength) bits))(_ + _)
@@ -1526,7 +1527,7 @@ object c9482 {
     out(result)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 
@@ -1659,7 +1660,7 @@ object P636{
     master(sink)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -1706,7 +1707,7 @@ object P6364{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -2016,7 +2017,7 @@ object PlayAdder2{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Adder(8))
     SpinalVerilog(new Adder(8))
     SpinalVhdl(new Yolo(8))

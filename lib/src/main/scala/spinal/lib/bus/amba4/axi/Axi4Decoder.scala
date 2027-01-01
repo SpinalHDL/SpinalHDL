@@ -5,6 +5,8 @@ import spinal.lib._
 
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
+
 case class Axi4ReadOnlyDecoder(axiConfig: Axi4Config,decodings : Seq[SizeMapping],pendingMax : Int = 7) extends Component{
 
   assert(!SizeMapping.verifyOverlapping(decodings), "AXI4 address decoding overlapping")
@@ -35,7 +37,7 @@ case class Axi4ReadOnlyDecoder(axiConfig: Axi4Config,decodings : Seq[SizeMapping
     errorSlave.io.axi.readCmd.valid := io.input.readCmd.valid && decodedCmdError && allowCmd
     errorSlave.io.axi.readCmd.payload := io.input.readCmd.payload
   }
-  for((output,sel) <- (io.outputs,decodedCmdSels.asBools).zipped){
+  for((output,sel) <- io.outputs.lazyZip(decodedCmdSels.asBools)){
     output.readCmd.valid := io.input.readCmd.valid && sel && allowCmd
     output.readCmd.payload := io.input.readCmd.payload
   }
@@ -98,7 +100,7 @@ case class Axi4WriteOnlyDecoder(axiConfig: Axi4Config,decodings : Seq[SizeMappin
     errorSlave.io.axi.writeCmd.valid := io.input.writeCmd.valid && decodedCmdError && allowCmd
     errorSlave.io.axi.writeCmd.payload := io.input.writeCmd.payload
   }
-  for((output,sel) <- (io.outputs,decodedCmdSels.asBools).zipped){
+  for((output,sel) <- io.outputs.lazyZip(decodedCmdSels.asBools)){
     output.writeCmd.valid := io.input.writeCmd.valid && sel && allowCmd
     output.writeCmd.payload := io.input.writeCmd.payload
   }
@@ -109,7 +111,7 @@ case class Axi4WriteOnlyDecoder(axiConfig: Axi4Config,decodings : Seq[SizeMappin
     errorSlave.io.axi.writeData.valid := io.input.writeData.valid && pendingError && allowData
     errorSlave.io.axi.writeData.payload := io.input.writeData.payload
   }
-  for((output,sel) <- (io.outputs,pendingSels.asBools).zipped){
+  for((output,sel) <- io.outputs.lazyZip(pendingSels.asBools)){
     output.writeData.valid   := io.input.writeData.valid && sel && allowData
     output.writeData.payload := io.input.writeData.payload
   }
@@ -188,17 +190,17 @@ case class Axi4SharedDecoder(axiConfig: Axi4Config,
   errorSlave.io.axi.sharedCmd.payload := io.input.sharedCmd.payload
 
   //Wire readCmd
-  for((output,sel) <- (io.readOutputs,decodedCmdSels(readRange).asBools).zipped){
+  for((output,sel) <- io.readOutputs.lazyZip(decodedCmdSels(readRange).asBools)){
     output.readCmd.valid := io.input.sharedCmd.valid && sel && allowCmd
     output.readCmd.payload.assignSomeByName(io.input.sharedCmd.payload)
   }
   //Wire writeCmd
-  for((output,sel) <- (io.writeOutputs,decodedCmdSels(writeRange).asBools).zipped){
+  for((output,sel) <- io.writeOutputs.lazyZip(decodedCmdSels(writeRange).asBools)){
     output.writeCmd.valid := io.input.sharedCmd.valid && sel && allowCmd
     output.writeCmd.payload.assignSomeByName(io.input.sharedCmd.payload)
   }
   //Wire sharedCmd
-  for((output,sel) <- (io.sharedOutputs,decodedCmdSels(sharedRange).asBools).zipped){
+  for((output,sel) <- io.sharedOutputs.lazyZip(decodedCmdSels(sharedRange).asBools)){
     output.sharedCmd.valid := io.input.sharedCmd.valid && sel && allowCmd
     output.sharedCmd.payload.assignSomeByName(io.input.sharedCmd.payload)
   }
@@ -207,12 +209,12 @@ case class Axi4SharedDecoder(axiConfig: Axi4Config,
   //Wire writeWriteData
   errorSlave.io.axi.writeData.valid := io.input.writeData.valid && pendingError && allowData
   errorSlave.io.axi.writeData.payload := io.input.writeData.payload
-  for((output,sel) <- (io.writeOutputs,pendingSels(writeRange).asBools).zipped){
+  for((output,sel) <- io.writeOutputs.lazyZip(pendingSels(writeRange).asBools)){
     output.writeData.valid   := io.input.writeData.valid && sel && allowData
     output.writeData.payload := io.input.writeData.payload
   }
   //Wire sharedWriteData
-  for((output,sel) <- (io.sharedOutputs,pendingSels(sharedRange).asBools).zipped){
+  for((output,sel) <- io.sharedOutputs.lazyZip(pendingSels(sharedRange).asBools)){
     output.writeData.valid   := io.input.writeData.valid && sel && allowData
     output.writeData.payload := io.input.writeData.payload
   }

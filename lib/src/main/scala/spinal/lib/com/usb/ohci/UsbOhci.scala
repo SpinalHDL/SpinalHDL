@@ -70,7 +70,7 @@ object UsbOhci{
   val HcRhStatus         = 0x50
   val HcRhPortStatus     = 0x54
 
-  val MasterInterruptEnable = 0x80000000l
+  val MasterInterruptEnable = 0x80000000L
   val WritebackDoneHead     = 0x2
   val StartofFrame          = 0x4
 

@@ -526,7 +526,7 @@ class DataCache(implicit p : DataCacheConfig) extends Component{
 }
 
 object DataCacheMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 
     SpinalVhdl({
       implicit val p = DataCacheConfig(

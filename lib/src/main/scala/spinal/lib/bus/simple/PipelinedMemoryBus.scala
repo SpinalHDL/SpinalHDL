@@ -5,8 +5,10 @@ import spinal.lib.bus.misc._
 import spinal.lib._
 import spinal.lib.bus.amba3.apb.{Apb3, Apb3Config}
 import spinal.lib.bus.bmb.BmbParameter
+
 import scala.collection.Seq
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -96,7 +98,7 @@ case class PipelinedMemoryBus(config : PipelinedMemoryBusConfig) extends Bundle 
 object PipelinedMemoryBusArbiter{
   def apply(inputs : Seq[PipelinedMemoryBus], pendingRspMax : Int, rspRouteQueue : Boolean, transactionLock : Boolean): PipelinedMemoryBus = {
     val c = PipelinedMemoryBusArbiter(inputs.head.config, inputs.size, pendingRspMax, rspRouteQueue, transactionLock)
-    (inputs, c.io.inputs).zipped.foreach(_ <> _)
+    inputs.lazyZip(c.io.inputs).foreach(_ <> _)
     c.io.output
   }
 }
@@ -112,7 +114,7 @@ case class PipelinedMemoryBusArbiter(pipelinedMemoryBusConfig : PipelinedMemoryB
     val arbiterFactory = StreamArbiterFactory().lowerFirst
     if(transactionLock) arbiterFactory.transactionLock else arbiterFactory.noLock
     val arbiter = arbiterFactory.build(PipelinedMemoryBusCmd(pipelinedMemoryBusConfig), portCount)
-    (arbiter.io.inputs, io.inputs).zipped.foreach(_ <> _.cmd)
+    arbiter.io.inputs.lazyZip(io.inputs).foreach(_ <> _.cmd)
 
     val rspRouteOh = Bits(portCount bits)
 
@@ -207,7 +209,7 @@ case class PipelinedMemoryBusDecoder(busConfig : PipelinedMemoryBusConfig, mappi
     io.outputs(0) <> io.input
   } else new Area {
     val hits = Vec(Bool(), mappings.size)
-    for ((slaveBus, memorySpace, hit) <- (io.outputs, mappings, hits).zipped) yield {
+    io.outputs.lazyZip(mappings).lazyZip(hits).foreach { (slaveBus, memorySpace, hit) =>
       hit := (memorySpace match {
         case DefaultMapping => !hits.filterNot(_ == hit).orR
         case _ => memorySpace.hit(io.input.cmd.address)
@@ -216,7 +218,7 @@ case class PipelinedMemoryBusDecoder(busConfig : PipelinedMemoryBusConfig, mappi
       slaveBus.cmd.payload := io.input.cmd.payload.resized
     }
     val noHit = if (!hasDefault) !hits.orR else False
-    io.input.cmd.ready := (hits, io.outputs).zipped.map(_ && _.cmd.ready).orR || noHit
+    io.input.cmd.ready := (hits: collection.IndexedSeq[Bool]).lazyZip(io.outputs).map(_ && _.cmd.ready).orR || noHit
 
     val rspPendingCounter = Reg(UInt(log2Up(pendingMax + 1) bits)) init (0)
     rspPendingCounter := rspPendingCounter + U(io.input.cmd.fire && !io.input.cmd.write) - U(io.input.rsp.valid)
@@ -309,7 +311,7 @@ case class PipelinedMemoryBusInterconnect(){
       val decoder = new PipelinedMemoryBusDecoder(bus.config, busSlaves.map(_.mapping))
       decoder.setCompositeName(bus, "decoder")
       model.connector(bus, decoder.io.input)
-      for((connection, decoderOutput) <- (busConnections, decoder.io.outputs).zipped) {
+      for((connection, decoderOutput) <- busConnections.lazyZip(decoder.io.outputs)) {
         connectionsInput(connection) = decoderOutput
       }
     }
@@ -320,7 +322,7 @@ case class PipelinedMemoryBusInterconnect(){
       val arbiter = new PipelinedMemoryBusArbiter(bus.config, busMasters.size, arbitrationPendingRspMaxDefault, arbitrationRspRouteQueueDefault, model.transactionLock)
       arbiter.setCompositeName(bus, "arbiter")
       model.connector(arbiter.io.output, bus)
-      for((connection, arbiterInput) <- (busConnections, arbiter.io.inputs).zipped) {
+      for((connection, arbiterInput) <- busConnections.lazyZip(arbiter.io.inputs)) {
         connectionsOutput(connection) = arbiterInput
       }
     }

@@ -209,7 +209,7 @@ abstract class APlicSource(sourceId: Int, state: APlicSourceState) extends Area 
 
   def isActive: Bool = mode =/= INACTIVE
 
-  def doConfigIpUpdate(modeB: Bits) {
+  def doConfigIpUpdate(modeB: Bits): Unit = {
     val mode = APlicSourceMode()
     val ctx = WhenBuilder()
 

@@ -4,6 +4,8 @@ import spinal.core._
 import spinal.core.fiber._
 import spinal.lib._
 
+import scala.collection.compat._
+
 object Axi4SharedOnChipRam{
   def getAxiConfig(dataWidth : Int,byteCount : BigInt,idWidth : Int) = Axi4Config(
     addressWidth = log2Up(byteCount),
@@ -16,7 +18,7 @@ object Axi4SharedOnChipRam{
     useQos = false
   )
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Axi4SharedOnChipRam(32,1024,4).setDefinitionName("TopLevel"))
   }
 }
@@ -175,6 +177,6 @@ class Axi4SharedOnChipRamMultiPort(config: Axi4Config, wordCount: BigInt, portCo
 
     val ram   = Mem(config.dataType, wordCount.toInt)
     val ports = Array.fill(portCount)(Axi4SharedOnChipRamPort(config, ram))
-    (io.axis, ports).zipped foreach ((m, s) => m >> s)
+    io.axis.lazyZip(ports) foreach ((m, s) => m >> s)
 }
 

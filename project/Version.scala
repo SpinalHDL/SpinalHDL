@@ -1,7 +1,7 @@
 import com.typesafe.config._
 import sourcecode.File
 import sbt.io.Path
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 /** Version configuration for sbt builds.*/
 object SpinalVersion {  

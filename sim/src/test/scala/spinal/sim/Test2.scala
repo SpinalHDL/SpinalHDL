@@ -1,8 +1,10 @@
 package spinal.sim
 
 import java.math.BigInteger
+
 import spinal.sim.vpi._
-import scala.collection.JavaConverters._
+
+import scala.jdk.CollectionConverters._
 
 import scala.collection.mutable.ArrayBuffer
 import sys.process._
@@ -14,7 +16,7 @@ object Bench {
       val startAt = System.nanoTime
       testbench
       val endAt = System.nanoTime
-      System.out.println((endAt - startAt) * 1e-6 + " ms")
+      System.out.println(s"${(endAt - startAt) * 1e-6} ms")
       retry += 1;
     }
   }

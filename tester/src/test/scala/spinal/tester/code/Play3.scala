@@ -14,6 +14,7 @@ import spinal.tester.code.t8_a.UartCtrl
 import spinal.lib.fsm._
 import spinal.lib.memory.sdram.sdr.W9825G6JH6
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -44,12 +45,12 @@ object PlayAhbLite3{
         ahbLite3Config = ahbConfig,
         inputsCount = ahbMasters.length
       )
-      (arbiter.io.inputs,perMaster).zipped.foreach(_ <> _.decoder.io.outputs(idx))
+      arbiter.io.inputs.lazyZip(perMaster).foreach(_ <> _.decoder.io.outputs(idx))
       arbiter.io.output <> ahbSlave
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -85,7 +86,7 @@ object PlayAhbLite3_2{
     (ClockDomain.current.frequency.getValue)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel).printPruned()
   }
 }
@@ -118,7 +119,7 @@ object PlayAxi4AddrIncr{
     ))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -153,7 +154,7 @@ object PlayAxi4StrbConnect{
     source >> sink
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel).printPruned()
   }
 }
@@ -181,7 +182,7 @@ object PlayKeepAll{
     result := a || b
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig(keepAll = true).generateVhdl(new TopLevel).printPruned()
   }
 }
@@ -276,7 +277,7 @@ object PlayOhToUInt{
     output := OHToUInt(input)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
     SpinalVerilog(new TopLevel)
   }
@@ -306,7 +307,7 @@ object PlayVariableError{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel(4))
   }
   def sumBiggerThanZero(a : Float,b : Float) = {
@@ -343,7 +344,7 @@ object PlayClockAndArea{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel(4))
   }
 }
@@ -351,7 +352,7 @@ object PlayClockAndArea{
 import spinal.lib.soc.pinsec._
 
 object PinsecMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new Pinsec(100 MHz))
     SpinalVerilog(new Pinsec(100 MHz))
   }
@@ -366,7 +367,7 @@ object PlayVecSplit2{
     result := vec.slice(2,11).reduceBalancedTree(_ && _)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -391,7 +392,7 @@ object PlayFloating32{
     result := vec.slice(2,11).reduceBalancedTree(_ && _)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -408,7 +409,7 @@ object PlayTest1515 {
     io.result := RegNext(io.a + io.b)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("MIAOU")
     println(100 MHz)
     SpinalVhdl(new TopLevel)
@@ -510,7 +511,7 @@ object PlayRotateInt{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println("MIAOU")
     println(100 MHz)
     SpinalVhdl(new TopLevel)
@@ -528,7 +529,7 @@ object PlayVecAssign{
     outputs(sel) := True
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl({
       val toplevel = new TopLevel
       ClockDomain.current.reset.setName("areset")
@@ -546,7 +547,7 @@ object PlayMuxBits{
     result2 := S(-9,4 bits)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalConfig(genVhdlPkg = false).generateVhdl(new TopLevel)
     BigDecimal(2).toDouble
   }
@@ -557,7 +558,7 @@ object PlayMuxBits{
 object PlayImplicitParameter{
   def yolo(implicit x : Int = 0) = x + 1
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     println(yolo)
     implicit val newImplicit = 10
     println(yolo)
@@ -573,7 +574,7 @@ object PlayTypedef{
     output := input
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel(UInt(3 bits)))
   }
 }
@@ -597,7 +598,7 @@ object PlayRoundRobin{
     val dummy = out(RegNext(U"111") init(0))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel())
     SpinalVerilog(new TopLevel())
   }
@@ -605,7 +606,7 @@ object PlayRoundRobin{
 
 
 object PlayFifoVerilog{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new StreamFifo(Bits(8 bits),16))
   }
 
@@ -640,7 +641,7 @@ object PlayFifoVerilog{
 
 
 object PlayhashMap{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val dic = mutable.HashMap[String,String]()
     dic += ("miaou" -> "toto")
     dic += ("miaou2" -> "toto2")
@@ -704,7 +705,7 @@ object PlayRomRam{
     ))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -743,7 +744,7 @@ object PlayRomRam2{
     ))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -765,7 +766,7 @@ object PlayPruned{
     unusedSignal2 := unusedSignal + io.a
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel).printPruned().printUnused()
   }
 }
@@ -788,17 +789,17 @@ object PlayPruned2{
     unusedSignal2 := unusedSignal
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel).printPruned()
   }
 }
 
 
 object PlaySumBig{
-  def main(args: Array[String]) {
-    var idx = 0l
-    var sum = 0l
-    while(idx < 10000000l){
+  def main(args: Array[String]): Unit = {
+    var idx = 0L
+    var sum = 0L
+    while(idx < 10000000L){
       sum += idx;
       idx += 1
     }
@@ -824,7 +825,7 @@ object PlayConnectBundle{
     outputs <> inputs
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -841,7 +842,7 @@ object PlayBusSlaveFactory42{
    // busCtrl.drive(a(39 downto 32),4)
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -859,14 +860,14 @@ object PlaySFixInit{
     val y = out(rom(in UInt(2 bits)))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
 
 
 object PinsecSpartan6Plus{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = PinsecConfig.default.copy(
       axiFrequency = 50 MHz,
       onChipRamSize = 36 KiB,
@@ -879,7 +880,7 @@ object PinsecSpartan6Plus{
 }
 
 object PinsecSmall{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = PinsecConfig.default.copy(
       axiFrequency = 50 MHz,
       onChipRamSize = 36 KiB,
@@ -892,7 +893,7 @@ object PinsecSmall{
 }
 
 object PinsecTest34{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVerilog(new Pinsec(100 MHz))
   }
 }
@@ -910,7 +911,7 @@ object PlayMasked232{
     }
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -1048,7 +1049,7 @@ object Play3ExternalPull{
     while(ptr.component.parent != null){
       ptr.component.parent.rework {
         val stage = cloneOf(that)
-        for ((p, s) <- (ptr.flatten, stage.flatten).zipped) {
+        for ((p, s) <- ptr.flatten.lazyZip(stage.flatten)) {
           if (p.isOutput) out(s)
           else if (p.isInput) in(s)
           else ???
@@ -1073,7 +1074,7 @@ object Play3ExternalPull{
     val sub = new SubLevel
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 
@@ -1091,7 +1092,7 @@ object Play3MissingWarning43{
     val output = out (B("x000F"))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel)
   }
 }
@@ -1111,7 +1112,7 @@ object PlayWithBusSlaveFacotry11{
     val factory = Apb3SlaveFactory(io.apb3, 0).setConfig(factoryConfig)
 
 
-    val d = factory.createWriteOnly(io.tata, 0x50l)
+    val d = factory.createWriteOnly(io.tata, 0x50L)
     io.tata := d
   }
 
@@ -1144,26 +1145,26 @@ object PlayWithBusSlaveFacotry{
     val factory = Apb3SlaveFactory(io.apb3, 0)
     factory.setWordEndianness(LITTLE)
 
-    factory.writeMultiWord(key_reg, 0x100l)
-    factory.readMultiWord(key_reg, 0x100l)
+    factory.writeMultiWord(key_reg, 0x100L)
+    factory.readMultiWord(key_reg, 0x100L)
 
-    factory.readAndWriteMultiWord(value_reg, 0x200l)
+    factory.readAndWriteMultiWord(value_reg, 0x200L)
 
-    val regToto = factory.createReadAndWrite(Bits(12 bits), 0x300l)
+    val regToto = factory.createReadAndWrite(Bits(12 bits), 0x300L)
     io.toto := regToto
 
     val cnt = Reg(UInt(32 bits)) init(0)
     factory.onWrite(0x10){ cnt := cnt + 1 }
     io.cnt := cnt
 
-    factory.readStreamNonBlocking(io.myStream, 0x0l)
+    factory.readStreamNonBlocking(io.myStream, 0x0L)
 
-    factory.driveFlow(io.myFlow, 0x700l)
+    factory.driveFlow(io.myFlow, 0x700L)
 
     io.key   := key_reg
     io.value := value_reg
 
-    factory.drive(io.tata, 0x50l)
+    factory.drive(io.tata, 0x50L)
   }
 
   def main(args: Array[String]): Unit ={
@@ -1353,7 +1354,7 @@ object PlayWithBlackBoxPath{
 
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val report = SpinalConfig(
       mode = VHDL
     ).generate(new EssaiBlackBox)
@@ -1454,7 +1455,7 @@ object PlayWithBlackBoxStdLogic{
     //    io.dinOut3 <> bb.io.dinOut3
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 
     val header =
       """

@@ -11,8 +11,8 @@ import scala.util.Random
 
 
 abstract class BmbMonitor(bus : Bmb, clockDomain : ClockDomain) {
-  def getByte(address : Long, value : Byte)
-  def setByte(address : Long, value : Byte)
+  def getByte(address : Long, value : Byte): Unit
+  def setByte(address : Long, value : Byte): Unit
 
   var cmdBeat = 0
 
@@ -53,7 +53,7 @@ abstract class BmbMonitor(bus : Bmb, clockDomain : ClockDomain) {
         val address = bus.cmd.address.toLong
         val data = bus.cmd.data.toBigInt
         val beatAddress = (address & ~(bus.p.access.byteCount - 1)) + cmdBeat * bus.p.access.byteCount
-        for (byteId <- 0 until bus.p.access.byteCount) if ((mask & (1l << byteId)) != 0) {
+        for (byteId <- 0 until bus.p.access.byteCount) if ((mask & (1L << byteId)) != 0) {
           setByte(beatAddress + byteId, (data >> byteId * 8).toByte)
         }
         if(bus.cmd.last.toBoolean) rspQueue(source).enqueue{ () => }

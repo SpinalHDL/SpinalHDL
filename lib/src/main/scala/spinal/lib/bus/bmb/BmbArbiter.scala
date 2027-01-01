@@ -2,6 +2,8 @@ package spinal.lib.bus.bmb
 
 import spinal.core._
 import spinal.lib._
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 
@@ -34,7 +36,7 @@ case class BmbArbiter(inputsParameter : Seq[BmbParameter],
     val arbiter = arbiterFactory.build(Fragment(BmbCmd(outputParameter)), portCount)
 
     //Connect arbiters inputs
-    for((s, m) <- (arbiter.io.inputs, io.inputs.map(_.cmd)).zipped){
+    for((s, m) <- arbiter.io.inputs.lazyZip(io.inputs.map(_.cmd))){
       s.arbitrationFrom(m)
       s.last := m.last
       s.weakAssignFrom(m)
@@ -68,7 +70,7 @@ case class BmbArbiter(inputsParameter : Seq[BmbParameter],
 
     val haltInv = invCounter.msb
     val forks = StreamFork(io.output.inv.haltWhen(haltInv), inputs.size)
-    val logics = for(((input, inputId), forkId) <- (inputs, inputsIndex).zipped.toSeq.zipWithIndex) yield new Area{
+    val logics = for(((input, inputId), forkId) <- inputs.lazyZip(inputsIndex).toSeq.zipWithIndex) yield new Area{
       val ackCounter = CounterUpDown(
         stateCount = 2 << log2Up(pendingInvMax),
         incWhen    = input.ack.fire,

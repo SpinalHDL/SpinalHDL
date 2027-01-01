@@ -43,7 +43,7 @@ class Watchdog(p : WatchdogParam) extends Area{
     unlocked setWhen(checkKey(0x3C21B925L))
     unlocked clearWhen(checkKey(0x3C21B924L))
 
-    api.heartbeat := checkKey(0xAD68E70Dl)
+    api.heartbeat := checkKey(0xAD68E70DL)
 
     {// Drive enables
       api.enables.setAsReg().init(0)

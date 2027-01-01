@@ -308,7 +308,7 @@ object UtilsTest{
     val result = out(RegNext(Utils.InstructionCtrl(RegNext(instruction))))
   }
 
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     SpinalVhdl(new TopLevel())
     SpinalVerilog(new TopLevel().setDefinitionName("TopLevelV"))
   }

@@ -5,6 +5,7 @@ import spinal.lib._
 import spinal.lib.bus.amba4.axi.Axi4Shared
 import spinal.lib.memory.sdram.SdramLayout
 
+import scala.collection.compat._
 import scala.math.BigDecimal.RoundingMode
 
 
@@ -337,7 +338,7 @@ case class SdramCtrl[T <: Data](l : SdramLayout, t : SdramTimings, CAS : Int, co
     cmd << bubbleInserter.rsp
 
     val sdram = Reg(io.sdram)
-    (io.sdram.flatten,  sdram.flatten).zipped.foreach((ext,int) => {
+    io.sdram.flatten.lazyZip(sdram.flatten).foreach((ext,int) => {
       if(ext.isOutput) ext := int
     })
 
@@ -448,7 +449,7 @@ case class SdramCtrl[T <: Data](l : SdramLayout, t : SdramTimings, CAS : Int, co
 
 
 object SdramCtrlMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val device = IS42x320D
     SpinalConfig(defaultClockDomainFrequency = FixedFrequency(100 MHz)).generateVhdl(SdramCtrl(device.layout,device.timingGrade7,3,UInt(8 bits)))
   }

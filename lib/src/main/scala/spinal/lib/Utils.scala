@@ -22,11 +22,13 @@ import spinal.core.internals._
 
 import java.io.UTFDataFormatException
 import java.nio.charset.Charset
+
 import spinal.core._
 import spinal.lib.bus.misc.AddressTransformer
 import spinal.lib.misc.PathTracer
 
-import scala.collection.{Seq, TraversableOnce, mutable}
+import scala.collection.compat._
+import scala.collection.{Seq, mutable}
 import scala.collection.mutable.{ArrayBuffer, LinkedHashMap, ListBuffer}
 import scala.collection.generic.Growable
 
@@ -134,7 +136,7 @@ class MuxOHImpl {
   def or[T <: Data](oneHot : collection.IndexedSeq[Bool],inputs : Vec[T], bypassIfSingle : Boolean): T = {
     assert(oneHot.size == inputs.size, s"MuxOH selector width (${oneHot.size}) must match number of elements (${inputs.size})")
     if(bypassIfSingle && inputs.size == 1) return CombInit(inputs.head)
-    val masked = (oneHot, inputs).zipped.map((sel, value) => sel ? value.asBits | B(0, widthOf(value) bits))
+    val masked = oneHot.lazyZip(inputs).map((sel, value) => sel ? value.asBits | B(0, widthOf(value) bits))
     masked.reduceBalancedTree(_ | _).as(inputs.head)
   }
 }
@@ -948,7 +950,7 @@ class TraversableOnceAnyPimped[T <: Any](pimped: Seq[T]) {
     }
   }
 
-  def onMask(conds : TraversableOnce[Bool])(body : T => Unit): Unit = {
+  def onMask(conds : IterableOnce[Bool])(body : T => Unit): Unit = {
     whenMasked[T](pimped, conds)(body)
   }
   def onMask(conds : Bits)(body : T => Unit): Unit = {
@@ -994,8 +996,8 @@ class TraversableOnceAnyPimped[T <: Any](pimped: Seq[T]) {
     ret
   }
 
-  class ReaderOh(val oh : TraversableOnce[Bool], bypassIfSingle : Boolean = false) {
-    def apply[T2 <: Data](f : T => T2) = OHMux.or(oh.toIndexedSeq, pimped.map(f), bypassIfSingle)
+  class ReaderOh(val oh : IterableOnce[Bool], bypassIfSingle : Boolean = false) {
+    def apply[T2 <: Data](f : T => T2) = OHMux.or(oh.iterator.toIndexedSeq, pimped.map(f), bypassIfSingle)
   }
 
   class ReaderSel(val sel : UInt) {
@@ -1003,9 +1005,9 @@ class TraversableOnceAnyPimped[T <: Any](pimped: Seq[T]) {
     def onSel(body : T => Unit) : Unit = pimped.onSel(sel)(body)
   }
 
-  def reader(oh : TraversableOnce[Bool]) = new ReaderOh(oh)
+  def reader(oh : IterableOnce[Bool]) = new ReaderOh(oh)
   def reader(oh: Bits) = new ReaderOh(oh.asBools)
-  def reader(oh: TraversableOnce[Bool], bypassIfSingle: Boolean) = new ReaderOh(oh, bypassIfSingle)
+  def reader(oh: IterableOnce[Bool], bypassIfSingle: Boolean) = new ReaderOh(oh, bypassIfSingle)
   def reader(oh: Bits, bypassIfSingle: Boolean) = new ReaderOh(oh.asBools, bypassIfSingle)
   def reader(sel : UInt) = new ReaderSel(sel)
 }
@@ -1119,7 +1121,7 @@ object History {
 
   def apply[T <: Data](that: T, range: Range, when: Bool, init: T): Vec[T] = {
     val ret = Vec(cloneOf(that), range.length)
-    (ret, History(that, range.high + 1, when, init).drop(range.low)).zipped.foreach(_ := _)
+    ret.lazyZip(History(that, range.high + 1, when, init).drop(range.low)).foreach(_ := _)
     ret
   }
 
@@ -1307,21 +1309,21 @@ case class DataOr[T <: Data](dataType : HardType[T]) extends Area {
 }
 
 object whenMasked {
-  def apply[T](things : TraversableOnce[T], conds : TraversableOnce[Bool])(body : T => Unit): Unit = {
-    val thingsList = things.toList
-    val condsList = conds.toList
+  def apply[T](things : IterableOnce[T], conds : IterableOnce[Bool])(body : T => Unit): Unit = {
+    val thingsList = things.iterator.toList
+    val condsList = conds.iterator.toList
     assert(thingsList.size == condsList.size, s"number of things to mask (${things.size}) must match width of conditions (${condsList.size})")
-    for((thing, cond) <- (thingsList, condsList).zipped) when(cond){ body(thing) }
+    for((thing, cond) <- thingsList.lazyZip(condsList)) when(cond){ body(thing) }
   }
 
-  def apply[T](things : TraversableOnce[T], conds : Bits)(body : T => Unit): Unit ={
+  def apply[T](things : IterableOnce[T], conds : Bits)(body : T => Unit): Unit ={
     apply(things, conds.asBools)(body)
   }
 }
 
 object whenIndexed {
-  def apply[T](things : TraversableOnce[T], index : UInt, relaxedWidth : Boolean = false)(body : T => Unit): Unit ={
-    val thingsList = things.toList
+  def apply[T](things : IterableOnce[T], index : UInt, relaxedWidth : Boolean = false)(body : T => Unit): Unit ={
+    val thingsList = things.iterator.toList
     var indexPatched = index
     if(indexPatched.hasTag(tagAutoResize)) indexPatched = index.resize(log2Up(things.size))
     assert(relaxedWidth || log2Up(thingsList.size) == widthOf(indexPatched), s"number of things to index (${thingsList.size}) can be indexed by ${widthOf(indexPatched)}-wide index")

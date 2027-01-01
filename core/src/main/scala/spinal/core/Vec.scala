@@ -23,6 +23,7 @@ package spinal.core
 import spinal.core.internals.{BitAssignmentFixed, BitAssignmentFloating, BitVectorAssignmentExpression, RangedAssignmentFixed, RangedAssignmentFloating}
 import spinal.idslplugin.Location
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
@@ -32,8 +33,11 @@ import scala.collection.Seq
   */
 trait VecFactory {
 
-  def Vec[T <: Data](elements: TraversableOnce[T], dataType : HardType[T] = null): Vec[T] = {
-    val vector = elements.toVector
+  def Vec[T <: Data](elements: IterableOnce[T], dataType : HardType[T] = null): Vec[T] = {
+    val vector = elements match {
+      case v: Vector[T] => v
+      case _ => elements.iterator.toVector
+    }
 
     if(vector.nonEmpty) {
       new Vec(dataType, vector)
@@ -100,7 +104,7 @@ trait VecFactory {
 class VecAccessAssign[T <: Data](enables: Seq[Bool], tos: Seq[BaseType], vec: Vec[T]) extends Assignable {
 
   override def assignFromImpl(that: AnyRef, target: AnyRef, kind: AnyRef)(implicit loc: Location): Unit = {
-    for ((enable, to) <- (enables, tos).zipped) {
+    for ((enable, to) <- enables.lazyZip(tos)) {
       when(enable) {
         val thatSafe = that /*match {
           case that: AssignmentNode => that.clone(to)
@@ -220,7 +224,7 @@ class Vec[T <: Data](var _dataType : HardType[T], val vec: Vector[T]) extends Mu
 
 
     val ret = dataType()
-    def rec(ret : Data, elements : Traversable[Data]): Unit = {
+    def rec(ret : Data, elements : Iterable[Data]): Unit = {
       ret match {
         case ret : MultiData =>{
           val iRet = ret.elements.iterator
@@ -273,7 +277,7 @@ class Vec[T <: Data](var _dataType : HardType[T], val vec: Vector[T]) extends Mu
     val ret     = readEmu(trueAddress)
     val enables = (U(1) << trueAddress).asBools
 
-    for ((accessE, to) <- (ret.flatten, vecTransposed).zipped) {
+    for ((accessE, to) <- ret.flatten.lazyZip(vecTransposed)) {
       accessE.compositeAssign = new VecAccessAssign[T](enables, to, this)
     }
 
@@ -316,7 +320,7 @@ class Vec[T <: Data](var _dataType : HardType[T], val vec: Vector[T]) extends Mu
     that match {
       case that: Vec[T] =>
         if (that.vec.size != this.vec.size) throw new Exception("Can't assign Vec with a different size")
-        for ((to, from) <- (this.vec, that.vec).zipped) {
+        for ((to, from) <- this.vec.lazyZip(that.vec)) {
           to.compositAssignFrom(from, to, kind)
         }
       case _            => throw new Exception("Undefined assignment")
@@ -349,6 +353,6 @@ class VecBitwisePimper[T <: Data with BitwiseOp[T]](pimped : Vec[T]) extends Bit
   private def map2with(f: (T, T) => T)(other: Vec[T]): Vec[T] = {
     if (pimped.length != other.length)
       SpinalError(s"Cannot apply a bitwise operation on vectors with different sizes (${pimped.length} vs ${other.length})")
-    Vec((pimped, other).zipped.map(f))
+    Vec((pimped: collection.IndexedSeq[T]).lazyZip(other).map(f))
   }
 }

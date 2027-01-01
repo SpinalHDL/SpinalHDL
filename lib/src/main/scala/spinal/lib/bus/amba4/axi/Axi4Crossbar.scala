@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
@@ -138,7 +139,7 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
           pendingMax = pendingMax
         )
         applyName(master,"decoder",decoder)
-        masterToDecodedSlave(master) = (slaves.map(_._1),decoder.io.outputs.map(decoderToArbiterLink)).zipped.toMap
+        masterToDecodedSlave(master) = slaves.map(_._1).lazyZip(decoder.io.outputs.map(decoderToArbiterLink)).toMap
         readOnlyBridger.getOrElse[(Axi4ReadOnly,Axi4ReadOnly) => Unit](master,_ >> _).apply(master,decoder.io.input)
         readOnlyBridger.remove(master)
       }
@@ -153,7 +154,7 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
         )
         applyName(master,"decoder",decoder)
 
-        masterToDecodedSlave(master) = (slaves.map(_._1),decoder.io.outputs.map(decoderToArbiterLink)).zipped.toMap
+        masterToDecodedSlave(master) = slaves.map(_._1).lazyZip(decoder.io.outputs.map(decoderToArbiterLink)).toMap
         writeOnlyBridger.getOrElse[(Axi4WriteOnly,Axi4WriteOnly) => Unit](master,_ >> _).apply(master,decoder.io.input)
         writeOnlyBridger.remove(master)
       }
@@ -175,8 +176,9 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
 
         masterToDecodedSlave(master) = (
           readOnlySlaves.map(_._1) ++ writeOnlySlaves.map(_._1) ++ sharedSlaves.map(_._1)
-            -> List(decoder.io.readOutputs.map(decoderToArbiterLink).toSeq , decoder.io.writeOutputs.map(decoderToArbiterLink).toSeq , decoder.io.sharedOutputs.map(decoderToArbiterLink).toSeq).flatten
-        ).zipped.toMap
+        ).lazyZip(
+          List(decoder.io.readOutputs.map(decoderToArbiterLink).toSeq , decoder.io.writeOutputs.map(decoderToArbiterLink).toSeq , decoder.io.sharedOutputs.map(decoderToArbiterLink).toSeq).flatten
+        ).toMap
 
         sharedBridger.getOrElse[(Axi4Shared,Axi4Shared) => Unit](master,_ >> _).apply(master,decoder.io.input)
         sharedBridger.remove(master)
@@ -209,7 +211,7 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
               inputsCount = readConnections.length
             )
             applyName(slave,"arbiter",arbiter)
-            for ((input, master) <- (arbiter.io.inputs, readConnections).zipped) {
+            for ((input, master) <- arbiter.io.inputs.lazyZip(readConnections)) {
               if(!masterToDecodedSlave(master.master)(slave).isInstanceOf[Axi4ReadOnly])
                 println("???")
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4ReadOnly]
@@ -234,7 +236,7 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
               routeBufferSize = 4
             )
             applyName(slave,"arbiter",arbiter)
-            for ((input, master) <- (arbiter.io.inputs, writeConnections).zipped) {
+            for ((input, master) <- arbiter.io.inputs.lazyZip(writeConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4WriteOnly]
             }
             writeOnlyBridger.getOrElse[(Axi4WriteOnly,Axi4WriteOnly) => Unit](slave,_ >> _).apply(arbiter.io.output,slave)
@@ -270,13 +272,13 @@ case class Axi4CrossbarFactory(/*decoderToArbiterConnection : (Axi4Bus, Axi4Bus)
             )
             applyName(slave,"arbiter",arbiter)
 
-            for ((input, master) <- (arbiter.io.readInputs, readConnections).zipped) {
+            for ((input, master) <- arbiter.io.readInputs.lazyZip(readConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4ReadOnly]
             }
-            for ((input, master) <- (arbiter.io.writeInputs, writeConnections).zipped) {
+            for ((input, master) <- arbiter.io.writeInputs.lazyZip(writeConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4WriteOnly]
             }
-            for ((input, master) <- (arbiter.io.sharedInputs, sharedConnections).zipped) {
+            for ((input, master) <- arbiter.io.sharedInputs.lazyZip(sharedConnections)) {
               input << masterToDecodedSlave(master.master)(slave).asInstanceOf[Axi4Shared]
             }
             sharedBridger.getOrElse[(Axi4Shared,Axi4Shared) => Unit](slave,_ >> _).apply(arbiter.io.output,slave)

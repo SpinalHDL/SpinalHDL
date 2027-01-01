@@ -2,6 +2,8 @@ package spinal.lib.bus.wishbone
 
 import spinal.core._
 import spinal.lib._
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 /** Factory for [[spinal.lib.bus.wishbone.WishboneArbiter]] instances. */
@@ -23,7 +25,7 @@ object WishboneArbiter{
   def apply(masters: Seq[Wishbone], slave: Wishbone): WishboneArbiter = {
     val arbiter = new WishboneArbiter(slave.config, masters.size)
     arbiter.io.output <> slave
-    (arbiter.io.inputs, masters).zipped.map(_ <> _)
+    arbiter.io.inputs.lazyZip(masters).foreach(_ <> _)
     arbiter.setPartialName(slave,"arbiter")
   }
 }
@@ -67,10 +69,10 @@ class WishboneArbiter(config : WishboneConfig, inputCount : Int) extends Compone
 
     // Implement the selector for the output slave signals.
     // This is ok because the signal is assumed as oneHotEncoded.
-                        (io.inputs.map(_.ACK),   selector).zipped.foreach(_ := _ && io.output.ACK)
-    if(config.useSTALL) (io.inputs.map(_.STALL), selector).zipped.foreach(_ := _ && io.output.STALL)
-    if(config.useERR)   (io.inputs.map(_.ERR),   selector).zipped.foreach(_ := _ && io.output.ERR)
-    if(config.useRTY)   (io.inputs.map(_.RTY),   selector).zipped.foreach(_ := _ && io.output.RTY)
+                        io.inputs.map(_.ACK).lazyZip(selector).foreach(_ := _ && io.output.ACK)
+    if(config.useSTALL) io.inputs.map(_.STALL).lazyZip(selector).foreach(_ := _ && io.output.STALL)
+    if(config.useERR)   io.inputs.map(_.ERR).lazyZip(selector).foreach(_ := _ && io.output.ERR)
+    if(config.useRTY)   io.inputs.map(_.RTY).lazyZip(selector).foreach(_ := _ && io.output.RTY)
 
     // Implement the selector for the input slave signals
     io.output.CYC       := MuxOH(selector, Vec(io.inputs.map(_.CYC)))

@@ -29,6 +29,8 @@ package spinal.lib.bus.amba3.apb
 import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.misc.SizeMapping
+
+import scala.collection.compat._
 import scala.collection.Seq
 
 object Apb3Decoder{
@@ -49,7 +51,7 @@ object Apb3Decoder{
     decoder.io.input <> master
     router.io.input  <> decoder.io.output
 
-    (slaves.map(_._1), router.io.outputs).zipped.map(_ << _)
+    slaves.map(_._1).lazyZip(router.io.outputs).foreach(_ << _)
 
     decoder.setPartialName(master, "decoder")
   }
@@ -76,7 +78,7 @@ class Apb3Decoder(inputConfig: Apb3Config, decodings: Seq[SizeMapping]) extends 
   io.output.PWRITE  := io.input.PWRITE
   io.output.PWDATA  := io.input.PWDATA
 
-  for((decoding,psel) <- (decodings, io.output.PSEL.asBools).zipped){
+  for((decoding,psel) <- decodings.lazyZip(io.output.PSEL.asBools)){
     psel := decoding.hit(io.input.PADDR) && io.input.PSEL.lsb
   }
 

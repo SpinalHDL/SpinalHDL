@@ -190,7 +190,7 @@ class SystemDebugger(c : SystemDebuggerConfig) extends Component{
 
 
 object JtagAvalonDebuggerMain{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val toplevel = SpinalVhdl(SpinalConfig().copy(onlyStdLogicVectorAtTopLevelIo=true))({
       val c = SystemDebuggerConfig(
         memAddressWidth = 32,

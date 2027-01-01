@@ -494,8 +494,8 @@ object SdramXdrTesterHelpers{
       }
     }
 
-    var beatCount = 0l
-    var clockCount = 0l
+    var beatCount = 0L
+    var clockCount = 0L
     Phase.stimulus{
       beatCount = -dut.beatCounter.toLong
       clockCount = -dut.clockCounter.toLong

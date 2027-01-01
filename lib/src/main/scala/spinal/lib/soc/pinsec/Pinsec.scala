@@ -72,7 +72,7 @@ object PinsecConfig{
 class Pinsec(config: PinsecConfig) extends Component{
 
   //Legacy constructor
-  def this(axiFrequency: HertzNumber) {
+  def this(axiFrequency: HertzNumber) = {
     this(PinsecConfig.default.copy(axiFrequency = axiFrequency))
   }
 
@@ -295,7 +295,7 @@ class Pinsec(config: PinsecConfig) extends Component{
 
 
 object Pinsec{
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
     val config = SpinalConfig(verbose = true).dumpWave()
     val report = config.generateVerilog(new Pinsec(PinsecConfig.default))
 //    report.unusedSignals.toList.sortBy(_.getInstanceCounter).foreach(bt => SpinalWarning(s"Unused wire detected : $bt"))

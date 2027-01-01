@@ -6,8 +6,8 @@ import spinal.lib.system.dma.sg2.DmaSgWriteOnly
 
 import java.nio.{ByteBuffer, ByteOrder}
 
-class SimWriteOnlyDescriptor(var physicalAddress : Long = 0l) {
-  var next, to = 0l
+class SimWriteOnlyDescriptor(var physicalAddress : Long = 0L) {
+  var next, to = 0L
   var controlBytes = 0
   var controlIrqAll = false
   var controlIrqLast = false

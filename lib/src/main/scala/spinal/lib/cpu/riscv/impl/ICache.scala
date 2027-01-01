@@ -278,7 +278,7 @@ object InstructionCacheMain{
 //      cache.io.cpu.cmd.address := RegNext(cache.io.cpu.cmd.address)
 //    }
   }
-  def main(args: Array[String]) {
+  def main(args: Array[String]): Unit = {
 
     SpinalVhdl(new TopLevel)
   }

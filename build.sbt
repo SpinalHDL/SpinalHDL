@@ -30,6 +30,7 @@ val defaultSettings = Defaults.coreDefaultSettings ++ xerial.sbt.Sonatype.sonaty
 //  concurrentRestrictions := Seq(Tags.limit(Tags.ForkedTestGroup, 4)),
 
   libraryDependencies += "org.scala-lang" % "scala-library" % scalaVersion.value,
+  libraryDependencies += "org.scala-lang.modules" %% "scala-collection-compat" % "2.12.0",
   libraryDependencies += "org.scalatest" %% "scalatest" % scalatestVersion % "test",
   libraryDependencies += "org.scalactic" %% "scalactic" % "3.2.10", //Ensure that scalatic version 3.2.5 is avoided
   dependencyOverrides += "net.java.dev.jna" % "jna" % "5.12.1",

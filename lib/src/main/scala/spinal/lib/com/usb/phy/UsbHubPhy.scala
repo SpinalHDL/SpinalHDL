@@ -6,6 +6,8 @@ import spinal.lib.com.usb.UsbTimer
 import spinal.lib.fsm._
 import spinal.lib.io.TriState
 
+import scala.collection.compat._
+
 
 
 case class UsbPhyFsNativeIo() extends Bundle with IMasterSlave {
@@ -407,7 +409,7 @@ case class UsbLsFsPhy(portCount : Int, sim : Boolean = false) extends Component 
 
   val resumeFromPort = False
 
-  val ports = for((usb, ctrl, management) <- (io.usb, io.ctrl.ports, io.management).zipped) yield new Area{
+  val ports = io.usb.lazyZip(io.ctrl.ports).lazyZip(io.management).map((usb, ctrl, management) => new Area{
 //    val connected = Reg(Bool()) init(False) //TODO
     val portLowSpeed = Reg(Bool())
 //    val enable = Reg(Bool())
@@ -785,7 +787,7 @@ case class UsbLsFsPhy(portCount : Int, sim : Boolean = false) extends Component 
 //        }
 //      }
     }
-  }
+  })(Iterable.empty.iterableFactory)
 
 
 }

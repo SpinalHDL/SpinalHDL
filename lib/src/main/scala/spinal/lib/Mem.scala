@@ -2,6 +2,8 @@ package spinal.lib
 
 import spinal.core._
 
+import scala.collection.compat._
+
 
 case class ReadRetLinked[T <: Data, T2 <: Data](readType: HardType[T], linkedType: HardType[T2]) extends Bundle {
   val value = readType()
@@ -69,7 +71,7 @@ class MemPimped[T <: Data](mem: Mem[T]) {
     selectCmd.payload := MuxOH(selectOh.asBits, cmd.map(_.payload))
     val retOh = RegNextWhen(selectOh, selectCmd.ready)
     val retRsp = mem.streamReadSync(selectCmd)
-    retRsp.ready := (ret, retOh).zipped.map(_.ready && _).orR
+    retRsp.ready := (ret: collection.IndexedSeq[Stream[T]]).lazyZip(retOh).map(_.ready && _).orR
     for(i <- 0 until cmd.length){
       cmd(i).ready := selectCmd.ready && selectOh(i)
       ret(i).valid := retRsp.valid && retOh(i)

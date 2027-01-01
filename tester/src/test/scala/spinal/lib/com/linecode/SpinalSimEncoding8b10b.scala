@@ -8,7 +8,7 @@ import spinal.tester.SpinalAnyFunSuite
 class Encoding8b10bTest extends SpinalAnyFunSuite {
 
   def encodeTestCase(dut: Encoding8b10b.Encoder, data: String, kWord: Boolean, encoded: String,
-                     kError: Boolean) {
+                     kError: Boolean): Unit = {
     dut.io.data #= BigInt(data, 2)
     dut.io.kWord #= kWord
     dut.io.stall #= false
@@ -25,7 +25,7 @@ class Encoding8b10bTest extends SpinalAnyFunSuite {
     assert(dut.io.kError.toBoolean == kError)
   }
 
-  def encodeTestCaseDWord(dut: Encoding8b10b.Encoder, data: String, encoded: String) {
+  def encodeTestCaseDWord(dut: Encoding8b10b.Encoder, data: String, encoded: String): Unit = {
     val dWord = s"(D.${BigInt(data.substring(3, 8), 2)}.${BigInt(data.substring(0, 3), 2)})"
     println(s"Data Word: ${data} ${dWord}")
 
@@ -33,7 +33,7 @@ class Encoding8b10bTest extends SpinalAnyFunSuite {
   }
 
   def encodeTestCaseKWord(dut: Encoding8b10b.Encoder, data: String, encoded: String,
-                          kError: Boolean = false) {
+                          kError: Boolean = false): Unit = {
     val kWord = s"(K.${BigInt(data.substring(3, 8), 2)}.${BigInt(data.substring(0, 3), 2)})"
     println(s"K Word: ${data} ${kWord}")
 
@@ -41,7 +41,7 @@ class Encoding8b10bTest extends SpinalAnyFunSuite {
   }
 
   def decodeTestCase(dut: Encoding8b10b.Decoder, data: String, encoded: String, error: Boolean,
-                     kWord: Boolean = false) {
+                     kWord: Boolean = false): Unit = {
     dut.io.encoded #= BigInt(encoded, 2)
     dut.io.stall #= false
     dut.clockDomain.waitSampling(1)
@@ -59,20 +59,20 @@ class Encoding8b10bTest extends SpinalAnyFunSuite {
     assert(dut.io.codeError.toBoolean == error, "| Code Error mismatch")
   }
 
-  def decodeTestCaseDWord(dut: Encoding8b10b.Decoder, data: String, encoded: String) {
+  def decodeTestCaseDWord(dut: Encoding8b10b.Decoder, data: String, encoded: String): Unit = {
     println(s"Encoded: ${encoded}")
 
     decodeTestCase(dut, data, encoded, false)
   }
 
-  def decodeTestCaseKWord(dut: Encoding8b10b.Decoder, data: String, encoded: String) {
+  def decodeTestCaseKWord(dut: Encoding8b10b.Decoder, data: String, encoded: String): Unit = {
     println(s"Encoded: ${encoded}")
 
     decodeTestCase(dut, data, encoded, false, true)
   }
 
   def decodeTestCaseError(dut: Encoding8b10b.Decoder, data: String, encoded: String,
-                          error: Boolean) {
+                          error: Boolean): Unit = {
     println(s"Encoded: ${encoded}")
     println(s"Expected error: ${error}")
 

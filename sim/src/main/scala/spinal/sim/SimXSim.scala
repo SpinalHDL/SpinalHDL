@@ -1,9 +1,10 @@
 package spinal.sim
 
 import spinal.sim.xsi.VecI8
+
 import java.util.NoSuchElementException
 import scala.collection.mutable.HashMap
-import collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class SimXSim(backend: XSimBackend) extends SimRaw {
   val instance = backend.getInterface()

@@ -6,6 +6,7 @@ import spinal.lib.`sexport`
 import spinal.lib.bus.misc._
 import spinal.lib.generator._
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
@@ -106,7 +107,7 @@ class BmbInterconnectGenerator() extends Area{
 
                 decoder.setCompositeName(bus, "decoder")
                 connector(bus, decoder.io.input)
-                for ((connection, decoderOutput) <- (connections, decoder.io.outputs).zipped) {
+                for ((connection, decoderOutput) <- connections.lazyZip(decoder.io.outputs)) {
                   connection.decoder.load(decoderOutput)
                 }
               }
@@ -114,7 +115,7 @@ class BmbInterconnectGenerator() extends Area{
                 val decoder = BmbDecoderPerSource(bus.p, connections.map(_.mapping.get), connections.map(c => BmbParameter(c.decoderAccessRequirements.get, invalidationRequirements.get)))
                 decoder.setCompositeName(bus, "decoder")
                 connector(bus, decoder.io.input)
-                for ((connection, decoderOutput) <- (connections, decoder.io.outputs).zipped) {
+                for ((connection, decoderOutput) <- connections.lazyZip(decoder.io.outputs)) {
                   connection.decoder.load(decoderOutput)
                 }
               }
@@ -127,7 +128,7 @@ class BmbInterconnectGenerator() extends Area{
                 )
                 decoder.setCompositeName(bus, "decoder")
                 connector(bus, decoder.io.input)
-                for ((connection, decoderOutput) <- (connections, decoder.io.outputs).zipped) {
+                for ((connection, decoderOutput) <- connections.lazyZip(decoder.io.outputs)) {
                   connection.decoder.load(decoderOutput)
                 }
               }
@@ -211,7 +212,7 @@ class BmbInterconnectGenerator() extends Area{
           pendingInvMax = 15 //TODO
         )
         arbiter.setCompositeName(bus, "arbiter")
-        for((connection, arbiterInput) <- (sorted, arbiter.io.inputs).zipped) {
+        for((connection, arbiterInput) <- sorted.lazyZip(arbiter.io.inputs)) {
           connection.arbiter.load(arbiterInput)
         }
         connector(arbiter.io.output, bus)

@@ -28,6 +28,7 @@ package spinal.lib.bus.amba3.ahblite
 import spinal.core._
 import spinal.lib.bus.misc.SizeMapping
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -152,7 +153,7 @@ case class AhbLite3CrossbarFactory(ahbLite3Config: AhbLite3Config){
       )
 
       val outputs = if(hasDefaultSlave) decoder.io.outputs :+ decoder.io.defaultSlave else decoder.io.outputs
-      masterToDecodedSlave(master) = (slaves.map(_._1), outputs).zipped.toMap
+      masterToDecodedSlave(master) = slaves.map(_._1).lazyZip(outputs).toMap
       decoder.io.input << master
 
       decoder.setPartialName(master, "decoder")
@@ -166,7 +167,7 @@ case class AhbLite3CrossbarFactory(ahbLite3Config: AhbLite3Config){
 
         val arbiter = AhbLite3Arbiter(ahbLite3Config = ahbLite3Config, inputsCount = config.masters.length, roundRobinArbiter)
 
-        for((input, master) <- (arbiter.io.inputs, config.masters).zipped){
+        for((input, master) <- arbiter.io.inputs.lazyZip(config.masters)){
           input <> masterToDecodedSlave(master.master)(slave)
         }
 

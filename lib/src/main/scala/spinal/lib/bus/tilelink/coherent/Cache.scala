@@ -8,6 +8,7 @@ import spinal.lib.fsm.{State, StateDelay, StateMachine}
 import spinal.lib.misc.Plru
 import spinal.lib.misc.pipeline._
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 case class SelfFLush(from : BigInt, upTo : BigInt, period : BigInt)
@@ -105,7 +106,7 @@ case class FlushArbiter(op : FlushParam, ports : Int) extends Component{
     demux.io.select := U(io.output.rsp.source.takeHigh(log2Up(ports)))
     demux.io.input.arbitrationFrom(io.output.rsp)
     demux.io.input.source := io.output.rsp.source.resized
-    (io.inputs, demux.io.outputs).zipped.foreach(_.rsp << _)
+    io.inputs.lazyZip(demux.io.outputs).foreach(_.rsp << _)
   }
 }
 

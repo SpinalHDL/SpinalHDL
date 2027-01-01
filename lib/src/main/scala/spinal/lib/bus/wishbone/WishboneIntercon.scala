@@ -2,6 +2,8 @@ package spinal.lib.bus.wishbone
 
 import spinal.core._
 import spinal.lib.bus.misc._
+
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.Seq
@@ -105,7 +107,7 @@ case class WishboneInterconFactory(){
       val decoder = new WishboneDecoder(bus.config, busSlaves.map(_.mapping))
       decoder.setCompositeName(bus, "decoder")
       model.connector(bus, decoder.io.input)
-      for((connection, decoderOutput) <- (busConnections, decoder.io.outputs).zipped) {
+      for((connection, decoderOutput) <- busConnections.lazyZip(decoder.io.outputs)) {
         connectionsInput(connection) = decoderOutput
       }
     }
@@ -118,7 +120,7 @@ case class WishboneInterconFactory(){
         val arbiter = new WishboneArbiter(bus.config, busMasters.size)
         arbiter.setCompositeName(bus, "arbiter")
         model.connector(arbiter.io.output, bus)
-        for ((connection, arbiterInput) <- (busConnections, arbiter.io.inputs).zipped) {
+        for ((connection, arbiterInput) <- busConnections.lazyZip(arbiter.io.inputs)) {
           connectionsOutput(connection) = arbiterInput
         }
       } else {

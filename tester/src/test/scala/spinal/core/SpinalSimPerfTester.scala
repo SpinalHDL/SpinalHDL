@@ -43,7 +43,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
 
         for (repeat <- 0 until 10) {
           var accesses = 0
-          var acc = 0l
+          var acc = 0L
           val bt = dut.io.a
           val startAt = System.nanoTime
           while(accesses != 1000000){
@@ -52,7 +52,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
           }
           val endAt = System.nanoTime
           val nano = (endAt - startAt) / accesses
-          System.out.println(nano + " ns per call acc=" + acc)
+          System.out.println(s"$nano ns per call acc=$acc")
         }
       }
     }
@@ -68,7 +68,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
         implicit val manager: SimManager = SimManagerContext.current.manager
         for (repeat <- 0 until 10) {
           var accesses = 0
-          var acc = 0l
+          var acc = 0L
           val bt = dut.io.a
           val startAt = System.nanoTime
           while(accesses != 1000000){
@@ -77,7 +77,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
           }
           val endAt = System.nanoTime
           val nano = (endAt - startAt) / accesses
-          System.out.println(nano + " ns per call acc=" + acc)
+          System.out.println(s"$nano ns per call acc=$acc")
         }
       }
     }
@@ -92,7 +92,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
 
         for (repeat <- 0 until 10) {
           var accesses = 0
-          var acc = 0l
+          var acc = 0L
           val bt = dut.io.a.simProxy()
           val startAt = System.nanoTime
           while(accesses != 1000000){
@@ -101,7 +101,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
           }
           val endAt = System.nanoTime
           val nano = (endAt - startAt) / accesses
-          System.out.println(nano + " ns per call acc=" + acc)
+          System.out.println(s"$nano ns per call acc=$acc")
         }
       }
     }
@@ -131,7 +131,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
           waitUntil(times == (2000000*durationFactor).toInt)
           times = 0
           val endAt = System.nanoTime
-          System.out.println((endAt - startAt) * 1e-6 + " ms")
+          System.out.println(s"${(endAt - startAt) * 1e-6} ms")
         }
       }
     }
@@ -157,7 +157,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
             }
           }
           val endAt = System.nanoTime
-          System.out.println((endAt - startAt) * 1e-6 + " ms")
+          System.out.println(s"${(endAt - startAt) * 1e-6} ms")
         }
       }
     }
@@ -185,7 +185,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
           }
           t1.join(); t2.join()
           val endAt = System.nanoTime
-          System.out.println((endAt - startAt) * 1e-6 + " ms")
+          System.out.println(s"${(endAt - startAt) * 1e-6} ms")
         }
       }
     }
@@ -207,7 +207,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
             if (dut.clockDomain.isResetDeasserted) assert(dut.io.result.toBigInt == ((a + b - c) & 0xFF))
           }
           val endAt = System.nanoTime
-          System.out.println((endAt - startAt) * 1e-6 + " ms")
+          System.out.println(s"${(endAt - startAt) * 1e-6} ms")
         }
       }
     }
@@ -223,7 +223,7 @@ class SpinalSimPerfTester extends SpinalAnyFunSuite {
             sleep(0)
           }
           val endAt = System.nanoTime
-          System.out.println((endAt - startAt) * 1e-6 + " ms")
+          System.out.println(s"${(endAt - startAt) * 1e-6} ms")
         }
       }
 

@@ -4,6 +4,8 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.memory.sdram.SdramGeneration
 
+import scala.collection.compat._
+
 case class Backend(cpa: CoreParameterAggregate) extends Component {
   import cpa._
 
@@ -85,7 +87,7 @@ case class Backend(cpa: CoreParameterAggregate) extends Component {
     assert(io.writeDatas.map(p => !(!p.valid && p.ready)).andR, "SDRAM write data stream starved !", ERROR)
 
     val payload = io.writeDatas.map(_.payload).read(history.sel)
-    for ((phase, dq, dm) <- (io.phy.phases, payload.data.subdivideIn(pl.phaseCount slices), payload.mask.subdivideIn(pl.phaseCount slices)).zipped) {
+    for ((phase, dq, dm) <- io.phy.phases.lazyZip(payload.data.subdivideIn(pl.phaseCount slices)).lazyZip(payload.mask.subdivideIn(pl.phaseCount slices))) {
       phase.DQw := Vec(dq.subdivideIn(pl.dataRate slices))
       when(history.valid) {
         phase.DM := Vec((~dm).subdivideIn(pl.dataRate slices))
@@ -135,7 +137,7 @@ case class Backend(cpa: CoreParameterAggregate) extends Component {
     output.last := cmd.write || beatCounter.willOverflowIfInc && cmd.last
     cmd.ready := cmd.write || beatCounter.willOverflow
 
-    for ((outputData, phase) <- (output.data.subdivideIn(pl.phaseCount slices), io.phy.phases).zipped) {
+    for ((outputData, phase) <- output.data.subdivideIn(pl.phaseCount slices).lazyZip(io.phy.phases)) {
       outputData := B(phase.DQr)
     }
 

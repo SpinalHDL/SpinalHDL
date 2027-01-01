@@ -342,7 +342,7 @@ class Axi4DownsizerTester extends SpinalAnyFunSuite {
         val reads = mutable.HashMap[BigInt, Byte]()
         val datas = mutable.Queue[Byte]()
 
-        def checkReads(address: BigInt, data: Byte) {
+        def checkReads(address: BigInt, data: Byte): Unit = {
             if (!reads.contains(address)) {
                 reads(address) = data
                 datas.enqueue(data)

@@ -1,5 +1,7 @@
 package spinal.core
 
+import scala.collection.compat._
+
 /** Declare ports
   *
   * A port is some Data with a direction, which can be `in`, `out` or `inout`.
@@ -98,7 +100,7 @@ sealed trait IODirection extends BaseTypeFactory {
 
   override def SInt(u: Unit = ()): SInt = port(super.SInt())
 
-  override def Vec[T <: Data](elements: TraversableOnce[T], dataType: HardType[T] = null): Vec[T] =
+  override def Vec[T <: Data](elements: IterableOnce[T], dataType: HardType[T] = null): Vec[T] =
     port(super.Vec(elements, dataType))
 
   override def postTypeFactory[T <: Data](that: T): T = port(that)
