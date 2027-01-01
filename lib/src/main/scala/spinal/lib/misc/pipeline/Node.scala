@@ -176,24 +176,29 @@ trait NodeApi extends NodeBaseApi {
   def apply(subKey: Seq[Any]) : Node.OffsetApi = new Node.OffsetApi(subKey, getNode)
 
 
-  def arbitrateFrom[T <: Data](that: Stream[T]): Unit = {
-    valid := that.valid
-    that.ready := isReady || isCancel
-    ctrl.forgetOneSupported = true
-  }
+  def arbitrateFrom[T <: Data](that: Stream[T]): Unit = driveFrom(that)((_, _) => ())
 
-  def arbitrateFrom[T <: Data](that: Flow[T]): Unit = {
-    valid := that.valid
-  }
+  def arbitrateFrom[T <: Data](that: Flow[T]): Unit = driveFrom(that)((_, _) => ())
 
+  /**
+   * Configures arbitration on input events, without their payloads.
+   */
+  def driveArbiter: StreamArbiterFactory = getNode.driveArbiter
+
+  /**
+   * Register an drive stream to this node.
+   *
+   * The builder elaborates each mapping once before payload propagation.
+   */
   def driveFrom[T <: Data](that: Stream[T])(con: (Node, T) => Unit): Unit = {
-    arbitrateFrom(that)
-    con(getNode, that.payload)
+    streamInputs += ((that, () => con(getNode, that.payload)))
   }
 
+  /** A valid flow must be accepted or canceled in the same cycle. */
   def driveFrom[T <: Data](that: Flow[T])(con: (Node, T) => Unit): Unit = {
-    arbitrateFrom(that)
-    con(getNode, that.payload)
+    val overflow = Bool()
+    driveFrom(that.toStream(overflow))(con)
+    assert(!overflow)
   }
 
   def arbitrateTo[T <: Data](that: Stream[T]): Unit = {
@@ -248,6 +253,8 @@ class Node(override val defaultKey: Any = null) extends Area with NodeApi {
     ctrl.cancel.get
   }
 
+  override val driveArbiter = StreamArbiterFactory()
+
   val keyToData = mutable.LinkedHashMap[NamedTypeKey, Data]()
 
   val fromUp = new FromUp()
@@ -275,6 +282,8 @@ class Node(override val defaultKey: Any = null) extends Area with NodeApi {
     var isCanceling = Option.empty[Bool]
   }
 
+  val streamInputs = mutable.ArrayBuffer[(Stream[_ <: Data], () => Unit)]()
+
   def build(): Unit = {
     if(!ctrl.forgetOneSupported && ctrl.forgetOne.nonEmpty) {
       SpinalError(s"${this.getName()} doesn't support ctrl.forgetOne")
@@ -295,6 +304,26 @@ class Node(override val defaultKey: Any = null) extends Area with NodeApi {
     status.isReady.foreach(_ := ctrl.ready.getOrElse(True))
     status.isCancel.foreach(_ := ctrl.cancel.getOrElse(False))
     status.isCanceling.foreach(_ := status.isCancel.map(isValid && _).getOrElse(False))
+  }
+
+  def buildDriver(): Unit = {
+    if (streamInputs.isEmpty) return
+
+    val (streams, connect) = streamInputs.unzip
+    val arbiter = driveArbiter.buildOn(streams.map(_.toEvent()))
+
+    valid := arbiter.io.output.valid
+    arbiter.io.output.ready := isReady || isCancel
+    ctrl.forgetOneSupported = true
+
+    switch(arbiter.io.chosen) {
+      for (i <- 0 until streams.size - 1) is(i) {
+        connect(i)()
+      }
+      default {
+        connect.last()
+      }
+    }
   }
 
   class Area(override val defaultKey : Any = Node.this.defaultKey) extends spinal.core.Area with NodeApi {

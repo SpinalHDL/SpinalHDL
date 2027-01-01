@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.core.sim._
 import spinal.lib._
 import spinal.lib.sim.{FlowDriver, FlowMonitor, StreamDriver, StreamMonitor, StreamReadyRandomizer}
+import spinal.sim.SimFailure
 import spinal.tester.SpinalAnyFunSuite
 
 import scala.collection.mutable
@@ -115,6 +116,171 @@ class PipelineTester extends SpinalAnyFunSuite{
       dut.testIt { (value, queue) =>
         queue += value
       }
+    }
+  }
+
+  for (policy <- Seq("Default", "NoLock", "RoundRobin")) test(s"driveFrom$policy") {
+    SimConfig.compile(new Component {
+      val a = slave Stream(UInt(8 bits))
+      val b = slave Stream(Bits(8 bits))
+      val c = slave Stream(Bool())
+      val cancel = in Bool()
+      val ctrl = CtrlLink("lane")
+      val last = Node("lane")
+      val DATA = Payload(UInt(8 bits))
+      val mirror = new NodeMirror(ctrl.up)
+      if (policy == "NoLock") mirror.driveArbiter.noLock
+      if (policy == "RoundRobin") mirror.driveArbiter.roundRobin
+      ctrl.up.driveFrom(a) { (n, p) =>
+        n(DATA) := p
+        n(DATA, "port") := 0
+      }
+      mirror.driveFrom(b) { (n, p) =>
+        n(DATA) := p.asUInt
+        n(DATA, "port") := 1
+      }
+      ctrl.up.driveFrom(c) { (n, p) =>
+        n(DATA) := p.asUInt.resized
+        n(DATA, "port") := 2
+      }
+      ctrl.throwWhen(cancel)
+      val sink = master(last.toStream(n => n(DATA, "port") ## n(DATA)))
+      Builder(ctrl, StageLink(ctrl.down, last).withoutCollapse())
+    }).doSim { dut =>
+      dut.clockDomain.forkStimulus(10)
+      dut.a.payload #= 0x11
+      dut.b.payload #= 0x22
+      dut.c.payload #= true
+      dut.a.valid #= false
+      dut.b.valid #= false
+      dut.c.valid #= true
+      dut.cancel #= false
+      dut.sink.ready #= false
+      val inputs = Seq(dut.a, dut.b, dut.c)
+      val values = Seq(0x011, 0x122, 0x201)
+      val pending = mutable.Queue.empty[Int]
+      def sample(): Seq[Int] = {
+        dut.clockDomain.waitSampling()
+        val fired = inputs.indices.filter(i => inputs(i).valid.toBoolean && inputs(i).ready.toBoolean)
+        assert(fired.size <= 1)
+        if (!dut.cancel.toBoolean) fired.foreach(i => pending.enqueue(values(i)))
+        if (dut.sink.valid.toBoolean && dut.sink.ready.toBoolean) {
+          assert(pending.nonEmpty)
+          assert(dut.sink.payload.toInt == pending.dequeue())
+        }
+        fired
+      }
+      def accept(port: Int, cancel: Boolean = false): Unit = {
+        dut.sink.ready #= !cancel
+        dut.cancel #= cancel
+        var fired = sample()
+        while (fired.isEmpty) fired = sample()
+        assert(fired == Seq(port))
+      }
+
+      assert(sample().isEmpty)
+      dut.a.valid #= true
+      dut.b.valid #= true
+      assert(sample().isEmpty)
+      accept(if (policy == "NoLock") 0 else 2)
+      accept(0)
+      accept(if (policy == "RoundRobin") 1 else 0)
+      accept(if (policy == "RoundRobin") 2 else 0, cancel = true)
+      accept(0)
+      dut.a.valid #= false
+      accept(1)
+      dut.b.valid #= false
+      accept(2)
+      dut.c.valid #= false
+      while (pending.nonEmpty) sample()
+      sample()
+    }
+  }
+
+  test("arbitrateFrom") {
+    SimConfig.compile(new Component {
+      val pulse = slave Flow(NoData())
+      val a, b = slave(Event)
+      val sink = master(Event)
+      val ctrl = CtrlLink()
+      ctrl.up.arbitrateFrom(pulse)
+      ctrl.up.arbitrateFrom(a)
+      ctrl.up.arbitrateFrom(b)
+      ctrl.down.arbitrateTo(sink)
+      Builder(ctrl)
+    }).doSim { dut =>
+      dut.clockDomain.forkStimulus(10)
+      val streams = Seq(dut.a, dut.b)
+      streams.foreach(_.valid #= true)
+      def step(pulse: Boolean, ready: Boolean, expected: Int*): Unit = {
+        dut.pulse.valid #= pulse
+        dut.sink.ready #= ready
+        dut.clockDomain.waitSampling()
+        val fired = streams.indices.filter(i => streams(i).valid.toBoolean && streams(i).ready.toBoolean)
+        assert(fired == expected)
+        assert((dut.sink.valid.toBoolean && ready) == (pulse || fired.nonEmpty))
+        fired.foreach(i => streams(i).valid #= false)
+      }
+      step(true, true)
+      step(false, false)
+      step(false, true, 0)
+      step(false, true, 1)
+      step(false, true)
+    }
+  }
+
+  class FlowInputs extends Component {
+    val a = slave Flow(UInt(8 bits))
+    val b = slave Flow(Bits(8 bits))
+    val cancel = in Bool()
+    val ctrl = CtrlLink()
+    val DATA = Payload(UInt(8 bits))
+    ctrl.up.driveFrom(a)((n, p) => n(DATA) := p)
+    ctrl.up.driveFrom(b)((n, p) => n(DATA) := p.asUInt + 1)
+    ctrl.throwWhen(cancel)
+    val sink = master(ctrl.down.toStream(_(DATA)))
+    Builder(ctrl)
+  }
+
+  test("driveFromFlow") {
+    SimConfig.compile(new FlowInputs).doSim { dut =>
+      dut.clockDomain.forkStimulus(10)
+      dut.a.payload #= 11
+      dut.b.payload #= 22
+      def step(a: Boolean, b: Boolean, cancel: Boolean = false, ready: Boolean = true): Unit = {
+        dut.a.valid #= a
+        dut.b.valid #= b
+        dut.cancel #= cancel
+        dut.sink.ready #= ready
+        dut.clockDomain.waitSampling()
+        if (ready) {
+          assert(dut.sink.valid.toBoolean == ((a || b) && !cancel))
+          if (dut.sink.valid.toBoolean) assert(dut.sink.payload.toInt == (if (a) 11 else 23))
+        }
+      }
+      step(true, false)
+      step(false, true, cancel = true, ready = false)
+      step(false, false)
+      step(false, true)
+      step(true, false, cancel = true)
+      step(false, false)
+    }
+  }
+
+  test("driveFromFlowOverflow") {
+    val compiled = SimConfig.compile(new FlowInputs)
+    for (contend <- Seq(true, false)) {
+      val failure = intercept[SimFailure] {
+        compiled.doSim(if (contend) "contention" else "backpressure") { dut =>
+          dut.clockDomain.forkStimulus(10)
+          dut.a.valid #= true
+          dut.b.valid #= contend
+          dut.cancel #= false
+          dut.sink.ready #= contend
+          dut.clockDomain.waitSampling(2)
+        }
+      }
+      assert(failure.getMessage.contains("assertion failure"))
     }
   }
 
@@ -243,6 +409,88 @@ class PipelineTester extends SpinalAnyFunSuite{
       dut.testIt { (value, queue) =>
         queue += (value + 2) & 0xFFFF
       }
+    }
+  }
+
+  test("throwStreamDirectLink") {
+    SimConfig.compile(new Component {
+      val source = slave Stream(UInt(8 bits))
+      val first = Node()
+      val ctrl = CtrlLink()
+      val DATA = Payload(UInt(8 bits))
+      first.driveFrom(source)((n, p) => n(DATA) := p)
+      val normal = master(ctrl.down.toStream(_(DATA)))
+      val diverted = master(ctrl.throwStream(ctrl(DATA).lsb).translateWith(ctrl(DATA) + 1))
+      Builder(DirectLink(first, ctrl.up), ctrl)
+    }).doSim { dut =>
+      for (valid <- Seq(false, true); divert <- Seq(false, true);
+           normalReady <- Seq(false, true); divertReady <- Seq(false, true)) {
+        val data = if (divert) 21 else 42
+        dut.source.valid #= valid
+        dut.source.payload #= data
+        dut.normal.ready #= normalReady
+        dut.diverted.ready #= divertReady
+        sleep(1)
+        assert(dut.normal.valid.toBoolean == (valid && !divert))
+        assert(dut.diverted.valid.toBoolean == (valid && divert))
+        if (valid && !divert) assert(dut.normal.payload.toInt == data)
+        if (valid && divert) assert(dut.diverted.payload.toInt == data + 1)
+        if (valid) assert(dut.source.ready.toBoolean == (if (divert) divertReady else normalReady))
+      }
+    }
+  }
+
+  test("throwStreamReplay") {
+    val depth = 4
+    SimConfig.compile(new Component {
+      val pipe = new StageCtrlPipeline
+      val entry = pipe.ctrl(0).up
+      val check = pipe.ctrl(2)
+      val DATA = Payload(UInt(10 bits))
+      val LEFT = Payload(UInt(2 bits))
+      val source = slave Stream(UInt(8 bits))
+      val sink = master Stream(DATA)
+      val stall = in Bool()
+
+      // Reserve one FIFO slot per outstanding transaction, including those in the pipeline.
+      val outstanding = CounterUpDown(depth + 1, source.fire, sink.fire)
+      entry.driveArbiter.roundRobin
+      entry.driveFrom(source.haltWhen(outstanding.mayOverflow)) { (n, id) =>
+        n(DATA) := id << 2
+        n(LEFT) := id(1 downto 0)
+      }
+      val retry = check.throwStream(check(LEFT) =/= 0)
+        .translateWith((check(DATA) + 1) ## (check(LEFT) - 1))
+      entry.driveFrom(retry.haltWhen(stall).queue(depth)) { (n, p) =>
+        n(DATA) := p(11 downto 2).asUInt
+        n(LEFT) := p(1 downto 0).asUInt
+      }
+      check.down.driveTo(sink)((p, n) => p := n(DATA))
+      pipe.build()
+    }).doSim(seed = 42) { dut =>
+      val cd = dut.clockDomain
+      cd.forkStimulus(10)
+      def result(id: Int) = (id << 2) + (id & 3)
+      val pending = mutable.Set.empty[Int]
+      var completed = 0
+      StreamDriver.fromIterable(dut.source, cd, (0 until 256).map(BigInt(_))).setFactor(0.8f)
+      StreamReadyRandomizer(dut.sink, cd)
+      StreamMonitor(dut.source, cd) { p => pending += result(p.toInt) }
+      StreamMonitor(dut.sink, cd) { p =>
+        val value = p.toInt
+        assert(pending.remove(value), s"Unexpected replay result $value, expected one of $pending")
+        completed += 1
+      }.keepValueEnable = true
+      cd.onSamplings { assert(pending.size <= depth) }
+
+      dut.stall #= true
+      cd.waitSamplingWhere(pending.contains(result(1)))
+      cd.waitSampling(8)
+      assert(pending.contains(result(1)))
+      cd.onSamplings { dut.stall.randomize() }
+      cd.waitSamplingWhere(completed == 256)
+      cd.waitSampling(16)
+      assert(pending.isEmpty)
     }
   }
 
