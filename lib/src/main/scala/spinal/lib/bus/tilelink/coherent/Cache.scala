@@ -796,19 +796,16 @@ class Cache(val p : CacheParam) extends Component {
     }
 
     val inserter = new inserterStage.Area {
-      def hazardHalt(that : Stream[CtrlCmd]) = {
-        val hits = stages.tail.map(s => s.up.valid && s(CTRL_CMD).address(setsRange) === that.address(setsRange))
-        that.haltWhen(hits.orR)
-      }
+      up.driveArbiter.lowerFirst.noLock
+      def drive(cmd : Stream[CtrlCmd]): Unit = up.driveFrom(cmd)((n, p) => n(CTRL_CMD) := p)
 
       val upAHold = False
 
       val loopbackPop = loopback.fifo.io.pop.halfPipe()
 
-      val cmds = ArrayBuffer[Stream[CtrlCmd]]()
-      cmds += prober.schedule.toCtrl.pipelined(m2s = true, s2m = true)
-      cmds += fromUpA.toCtrl.continueWhen(loopback.allowUpA && !upAHold)
-      cmds += loopbackPop
+      drive(prober.schedule.toCtrl.pipelined(m2s = true, s2m = true))
+      drive(fromUpA.toCtrl.continueWhen(loopback.allowUpA && !upAHold))
+      drive(loopbackPop)
 
       val onLoopback = new Area{
         val regulator = Reg(UInt(2 bits)) init(0)
@@ -834,7 +831,7 @@ class Cache(val p : CacheParam) extends Component {
           }
           upAHold setWhen(regulator.andR)
         }
-        cmds += fromFlushBus.cmd.continueWhen(loopback.allowUpA)
+        drive(fromFlushBus.cmd.continueWhen(loopback.allowUpA))
       }
 
       val onFlushFsm = withFlushFsm generate new Area{
@@ -849,17 +846,15 @@ class Cache(val p : CacheParam) extends Component {
           upAHold setWhen(regulator.andR)
         }
 
-        cmds += flushFsm.cmd.continueWhen(loopback.allowUpA)
+        drive(flushFsm.cmd.continueWhen(loopback.allowUpA))
       }
 
-      val arbiter = StreamArbiterFactory().lowerFirst.noLock.buildOn(cmds)
+      val hits = stages.tail.map(s => s.up.valid && s(CTRL_CMD).address(setsRange) === up(CTRL_CMD).address(setsRange))
+      haltWhen(hits.orR)
 
       when(fromUpA.toCtrl.fire || withFlushFsm.mux(flushFsm.cmd.fire, False) || withFlushBus.mux(fromFlushBus.cmd.fire, False)) {
         loopback.occupancy.increment()
       }
-
-      up.arbitrateFrom(hazardHalt(arbiter.io.output))
-      inserterStage(CTRL_CMD) := arbiter.io.output
 
       val SOURCE_OH = insert(B(coherentMasters.map(_.sourceHit(CTRL_CMD.source))))
     }
@@ -907,7 +902,7 @@ class Cache(val p : CacheParam) extends Component {
     val process = new processStage.Area {
       val redoUpA = False
       assert(!(isValid && redoUpA && !preCtrl.FROM_A))
-      throwWhen(redoUpA)
+      val replay = throwStream(redoUpA).freeRun()
 
       redoUpA.setWhen(preCtrl.FROM_A && !CTRL_CMD.probed && preCtrl.GS_HIT) // TODO could be less pessimistic
 
@@ -1008,10 +1003,10 @@ class Cache(val p : CacheParam) extends Component {
       prober.cmd.evictClean := False
       prober.cmd.evictWay.removeAssignments() := backendWayId
 
-      loopback.fifo.io.push.valid := isValid && redoUpA
+      loopback.fifo.io.push.valid := replay.valid
       loopback.fifo.io.push.payload := CTRL_CMD
       redoUpA setWhen(!CTRL_CMD.probed && preCtrl.FROM_A && !prober.cmd.ready && firstCycle)
-      assert(!(isValid && redoUpA && !loopback.fifo.io.push.ready))
+      assert(!loopback.fifo.io.push.isStall)
 
       val doIt = up.isFiring
 
