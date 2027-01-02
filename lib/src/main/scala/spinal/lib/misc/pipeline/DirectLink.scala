@@ -12,9 +12,9 @@ object DirectLink {
 }
 
 /** A very simple [[Link]] that connects two nodes with signals only.
-  * 
+  *
   * It as an [[up]] and a down [[down]] nodes.
-  */ 
+  */
 class DirectLink(val up : Node, val down : Node) extends Link {
   down.up = this
   up.down = this
@@ -25,7 +25,9 @@ class DirectLink(val up : Node, val down : Node) extends Link {
   override def propagateDown(): Unit = {
     propagateDownAll()
     if(up.ctrl.valid.nonEmpty) down.valid
-    up.ctrl.forgetOneSupported = true
+
+    // The upstream node is checked separately for the forwarded request.
+    down.ctrl.forgetOneSupported = true
   }
   override def propagateUp(): Unit = {
     propagateUpAll()

@@ -146,6 +146,22 @@ trait CtrlApi {
     ret
   }
 
+  /**
+   * Route the thrown transaction to the returned stream.
+   * Hold the transaction until the stream fires, then remove it from the pipeline.
+   *
+   * @param enabled Additional condition to allow the pipeline to enable/disable
+   * the thrown stream. The caller must keep this signal stable until this
+   * transaction is finished
+   */
+  def throwStream(enabled: Bool)(implicit loc: Location): Stream[NoData] = {
+    val ret = Stream(NoData())
+    ret.valid := isValid && enabled
+    haltWhen(enabled && !ret.ready)
+    throwWhen(ret.fire)
+    ret
+  }
+
   implicit def stageablePiped2[T <: Data](stageable: Payload[T]): T = this (stageable)
 
   class BundlePimper[T <: Bundle](pimped: T) {
